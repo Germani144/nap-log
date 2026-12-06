@@ -1072,3 +1072,20 @@ button.x.wide {
 #addnap .lnk[hidden] {
   display: none;
 }
+
+/* History: unusual days (sick, travelling), dashed in the calendar and named above the day's rows */
+.cal button.odd {
+  outline: 1.5px dashed var(--lamp);
+  outline-offset: -3px;
+}
+.oddday {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--lamp);
+  border-radius: 12px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.oddday b {
+  color: var(--lamp);
+}

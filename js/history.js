@@ -53,7 +53,8 @@ function renderHistory() {
     all = allEntries(),
     has = new Set(),
     today = startOfDay(Date.now()),
-    now = new Date();
+    now = new Date(),
+    odd = new Set(unusualDays());
   all.forEach((e) => {
     has.add(startOfDay(e.start));
     if (e.type === 'night' && e.end) has.add(startOfDay(e.end));
@@ -72,10 +73,10 @@ function renderHistory() {
         v && t < today
           ? `<u style="height:${Math.round(Math.min(12, Math.max(4, ((v - 120) / 150) * 8 + 5)))}px"></u>`
           : '';
-    c += `<button class="${[t === selectedDay ? 'sel' : '', t === today ? 'today' : '', has.has(t) ? 'dot' : ''].join(' ')}"${tapAction('pick-day', { day: t })}>${d}${bar}</button>`;
+    c += `<button class="${[t === selectedDay ? 'sel' : '', t === today ? 'today' : '', has.has(t) ? 'dot' : '', odd.has(isoDay(t)) ? 'odd' : ''].join(' ')}"${odd.has(isoDay(t)) ? ' aria-label="' + d + ', unusual day"' : ''}${tapAction('pick-day', { day: t })}>${d}${bar}</button>`;
   }
   $('#cal').innerHTML =
-    `<div class="calhead"><button class="x" aria-label="Previous month"${tapAction('month', { y, m: m - 1 })}>‹</button><b>${shownMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button class="x" aria-label="Next month"${tapAction('month', { y, m: m + 1 })}>›</button></div><div class="cal">${c}</div><div class="leg">Each bar is that day's total nap time. <button class="lnk" style="padding:0;margin:0 0 0 8px"${tapAction('month', { y: now.getFullYear(), m: now.getMonth() })}>Go to today</button></div>`;
+    `<div class="calhead"><button class="x" aria-label="Previous month"${tapAction('month', { y, m: m - 1 })}>‹</button><b>${shownMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button class="x" aria-label="Next month"${tapAction('month', { y, m: m + 1 })}>›</button></div><div class="cal">${c}</div><div class="leg">Each bar is that day's total nap time.${[...odd].some((x) => x.startsWith(y + '-' + String(m + 1).padStart(2, '0'))) ? ' Dashed: unusual day.' : ''} <button class="lnk" style="padding:0;margin:0 0 0 8px"${tapAction('month', { y: now.getFullYear(), m: now.getMonth() })}>Go to today</button></div>`;
 
   // selected day: wake-up (night that ended this day), naps, bedtime (night that started this day)
   const d = selectedDay,
@@ -130,6 +131,9 @@ function renderHistory() {
     strip += '</div>';
   }
   let h = `<h2>${new Date(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>`;
+  const isOdd = odd.has(isoDay(d));
+  if (isOdd)
+    h += `<div class="oddday"><b>Unusual day</b> · left out of the plan and the Statistics lines <button class="lnk"${tapAction('unusual', { day: d })}>Undo</button></div>`;
   if (tl)
     h += `<div class="sum">${ns.length ? ns.length + ' nap' + (ns.length > 1 ? 's' : '') + ', ' + duration(total) + ' in total' : 'No naps logged'}</div>${strip}<div class="tl">${tl}</div>`;
   else h += '<div class="sum">Nothing logged for this day</div>';
@@ -137,6 +141,10 @@ function renderHistory() {
     `<div class="addrow"><button class="lnk"${tapAction('add', { type: 'nap', day: d })}>＋ Add nap</button>` +
     (bd ? '' : `<button class="lnk"${tapAction('add', { type: 'night', day: d })}>＋ Log bedtime</button>`) +
     '</div>';
+  // unusual day (sick, travelling): left out of what the plan learns and of the Statistics lines; shared by both phones.
+  // Marked: a note right under the date; not marked: a link at the bottom (only on days with something logged)
+  if (!isOdd && tl)
+    h += `<div class="addrow"><button class="lnk"${tapAction('unusual', { day: d })}>Mark as unusual day (sick, travelling)</button></div>`;
   if (historyNote && d < today - 14 * DAY) h += `<div class="mu" style="margin-top:8px">${historyNote}</div>`;
   $('#day').innerHTML = h;
 }

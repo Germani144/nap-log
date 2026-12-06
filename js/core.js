@@ -94,6 +94,40 @@ function extraNapsFrom(stored, todayIso) {
   return stored && stored.day === todayIso ? Math.max(0, Math.min(3, Math.round(+stored.n) || 0)) : 0;
 }
 
+// ---------- unusual days ----------
+// Days the parents marked in History as unusual (sick, travelling), as 'YYYY-MM-DD'. They stay in History and in the
+// day totals, but the plan does not learn from them, and Statistics leaves them out of its lines and averages.
+// Stored in the family document (or on this phone when not sharing): a clean, sorted list, at most the last 400 days.
+const localIsoDay = (t) => {
+  const d = new Date(t);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+function cleanUnusual(list) {
+  if (!Array.isArray(list)) return [];
+  const ok = list.filter((d) => {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const [y, m, day] = d.split('-').map(Number),
+      t = new Date(y, m - 1, day);
+    return t.getMonth() === m - 1 && t.getDate() === day;
+  });
+  return [...new Set(ok)].sort().slice(-400);
+}
+// Whether an entry belongs to an unusual day (the day it starts on). odd = a Set of 'YYYY-MM-DD'.
+const onUnusualDay = (e, odd) => odd.has(localIsoDay(e.start));
+// What the plan may learn from: every entry except those of unusual days before today. Today always counts for
+// today's own plan (even when marked), and the night that ends today or is still running is kept, so this morning's
+// wake-up stays known.
+function withoutUnusual(list, unusual, now) {
+  if (!unusual || !unusual.length) return list;
+  const odd = new Set(unusual),
+    today = localIsoDay(now);
+  return list.filter((e) => {
+    const d = localIsoDay(e.start);
+    if (!odd.has(d) || d >= today) return true;
+    return e.type === 'night' && (!e.end || localIsoDay(e.end) >= today);
+  });
+}
+
 // ---------- reminders ----------
 // What to write into the family document so the push sender (sender/notify.mjs) sends the right reminder, or null for
 // nothing. want = the plan's next reminder ({key, at, event, label, time}, from makePlan) or null; doc = the family
@@ -160,6 +194,9 @@ if (typeof module !== 'undefined')
     tapAction,
     withoutDuplicates,
     canResume,
+    cleanUnusual,
+    onUnusualDay,
+    withoutUnusual,
     planVsReal,
     timeOnDay,
     parseTypedTime,

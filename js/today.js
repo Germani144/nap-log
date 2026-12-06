@@ -101,7 +101,7 @@ function drawAwakeSpan() {
 }
 // ---------- the Today tab: render() ----------
 function render() {
-  const plan = makePlan(entries, Date.now(), planSettings());
+  const plan = makePlan(plannable(entries), Date.now(), planSettings());
   const {
     now: nowMs,
     today,

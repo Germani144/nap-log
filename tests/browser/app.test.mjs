@@ -488,6 +488,56 @@ test('Statistics: a day with 5 naps gets a Nap 5 line', async () => {
   await done();
 });
 
+test('an unusual day: marked in History, shared, left out of the plan and the Statistics lines; Undo brings it back', async () => {
+  // made-up history, plus a sick day yesterday: five early naps
+  const sick = [
+    [6, 45, 8, 30],
+    [9, 20, 10, 20],
+    [11, 0, 12, 0],
+    [13, 30, 13, 40],
+    [15, 30, 17, 0],
+  ].map(([h1, m1, h2, m2], i) => ({ id: 's' + i, type: 'nap', start: at(D0, -1, h1, m1), end: at(D0, -1, h2, m2) }));
+  const E = [
+    ...madeUpHistory(D0, 10).filter(
+      (e) => !(e.type === 'nap' && e.start >= at(D0, -1, 0, 0) && e.start < at(D0, 0, 0, 0)),
+    ),
+    ...sick,
+  ];
+  const fs = new FakeFirestore();
+  fs.seedEntries(FAMILY, E);
+  fs.seedDoc('families/' + FAMILY, { settings: S3 });
+  const opts = { fs, now: at(D0, 0, 7, 0), storage: { settings: S3, family: FAMILY } };
+  const a = await phone(opts);
+  const b = await phone({ ...opts, device: 'iPhone 13' });
+  await until(async () => (await a.text('#sync')) === 'shared', { what: 'shared' });
+  const nap1 = async (p) => (await rowText(p, 'Nap 1')).match(/~(\d\d:\d\d)/)[1];
+  const before = await nap1(a);
+  // mark yesterday in History
+  await a.page.click('#t-hist');
+  await a.page
+    .locator('#cal button', { hasText: new RegExp('^' + new Date(at(D0, -1, 12, 0)).getDate() + '$') })
+    .click();
+  await a.page.getByRole('button', { name: 'Mark as unusual day (sick, travelling)' }).click();
+  assert.match(await a.text('#day'), /Unusual day · left out of the plan and the Statistics lines/);
+  assert.equal(await a.page.locator('#cal button.odd').count(), 1);
+  // the plan no longer learns from it, on both phones
+  await a.page.click('#t-today');
+  const after = await nap1(a);
+  assert.ok(after > before, `nap 1 later without the sick day: ${before} -> ${after}`);
+  await until(async () => (await nap1(b)) === after, { what: 'the other phone has the mark' });
+  // Statistics: the day is out of the lines (5 naps no longer make a Nap 5 line) and the foot says so
+  await a.page.click('#t-stats');
+  const names = await a.page.locator('#stats .chart[data-k=len] .leg2 .lg').allInnerTexts();
+  assert.ok(!names.some((n) => n.startsWith('Nap 5')), names.join());
+  assert.match(await a.text('#stats .foot'), /1 unusual day is left out of the lines/);
+  // Undo
+  await a.page.click('#t-hist');
+  await a.page.locator('#day').getByRole('button', { name: 'Undo' }).click();
+  await a.page.click('#t-today');
+  assert.equal(await nap1(a), before);
+  await done();
+});
+
 test('notifications box behind the bell', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0) });
   assert.equal(await p.page.locator('#bell').getAttribute('class'), 'cog');

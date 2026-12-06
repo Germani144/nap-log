@@ -4,7 +4,7 @@
 // (predBefore in plan.js). It works the same for the Start buttons and for entries filled in later by hand.
 const withPrediction = (e, old) => {
   if (old && old.pred && old.start === e.start) return e; // keep the saved prediction while the start time is unchanged
-  const p = predBefore(allEntries(), e, planSettings());
+  const p = predBefore(plannable(allEntries()), e, planSettings());
   const { pred, ...rest } = e;
   return p ? { ...rest, pred: { ...p, v: VER } } : rest;
 };
@@ -19,6 +19,21 @@ function endSleep(id) {
 const extraNapsToday = () =>
   extraNapsFrom(db ? familyDoc && familyDoc.extraNaps : load('extra', null), isoDay(Date.now()));
 const planSettings = () => ({ ...settings, extraNaps: extraNapsToday() });
+// Unusual days (marked in History): shared through the family document like the extra naps (see cleanUnusual)
+const unusualDays = () => cleanUnusual(db ? familyDoc && familyDoc.unusual : load('unusual', []));
+// the entries the plan learns from: without the unusual days before today
+const plannable = (list) => withoutUnusual(list, unusualDays(), Date.now());
+function toggleUnusual(day) {
+  const iso = isoDay(day),
+    now = unusualDays(),
+    v = now.includes(iso) ? now.filter((d) => d !== iso) : cleanUnusual([...now, iso]);
+  if (db) {
+    familyDoc = { ...(familyDoc || {}), unusual: v };
+    familyRef().set({ unusual: v }, { merge: true });
+  } else save('unusual', v);
+  render();
+  renderHistory();
+}
 
 function setExtraNaps(n) {
   animateNextRender();

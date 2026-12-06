@@ -201,6 +201,13 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
   installed app often stays zoomed and shifted sideways afterwards, even after reopening it. A tab swipe that the phone
   interrupts (leaving the app mid-swipe) is undone when the app is hidden or shown again (`js/tabs.js`).
 - **History**: a month calendar (each bar is that day's nap total) and the selected day's wake-up, naps and bedtime.
+- **Unusual days** (v3.30): a day can be marked in History ("Mark as unusual day (sick, travelling)", Undo to unmark).
+  It stays in History (dashed in the calendar, a note under the date) and in the day bars of Statistics, but the plan
+  does not learn from it (`withoutUnusual` in `js/core.js`, applied before `makePlan` and `predBefore`), and Statistics
+  leaves it out of its lines, their averages and the accuracy chart. Today always counts for today's own plan, and the
+  night that ends this morning is kept, so the wake-up stays known. The list (`unusual`, 'YYYY-MM-DD' days, at most 400) is shared through the family document like the extra naps, or kept on the phone (`nap-log.unusual`) when not
+  sharing. On a real export, marking the sick day of 5 Dec moved the next day's first nap from 07:57 back to 08:21
+  and bedtime from 19:07 to 19:25.
 - **Statistics** (v3): charts of the last 7, 14 or 30 full days (touch a chart for each day's values: since v3.27
   every chart on the page shows that same day at once, crosshair and box, and letting go hides them all): when she falls
   asleep, when she wakes up, how long naps last, night sleep, and her day as stacked bars. Per-day figures come from
@@ -257,20 +264,23 @@ other: Merge adds it, Replace keeps only what is in it. It is built in the brows
 **never contains the family code** or any other secret. Layout:
 
 ```
-{format: 'nap-log-export', version: 1, app: '3.10', exportedAt: ms,
+{format: 'nap-log-export', version: 2, app: '3.30', exportedAt: ms,
  settings: {targetNaps, bedtime}, extraNaps: {day, n} | null, prefs: {statsN, pushOff},
+ unusual: ['YYYY-MM-DD', ...],            // version 2 (v3.30): the days marked unusual; version 1 files have none
  entries: [{id, type, start, end, pred?}, ...]}
 ```
 
 **Import data** checks the whole file first (`Backup.parseImport` in `backup.js`): the format name and version, every
 entry through `isValidEntry` plus sane times (no duplicate ids, no end before start, nothing over a day long, no entry still
 open from more than a day ago), and settings, extra naps and preferences if present. One bad value refuses the whole
-file and nothing is written. Older or hand-made files may leave out `settings`, `extraNaps`, `prefs`, `app`,
+file and nothing is written. Older or hand-made files may leave out `settings`, `extraNaps`, `unusual`, `prefs`, `app`,
 `exportedAt`, `pred` and `end`. A preview shows how many entries and which dates, then:
 
 - **Merge** (default): adds entries whose id is not in the log yet; existing entries and the settings stay as they are.
+  The file's unusual days are added to the ones marked already.
 - **Replace**: the log becomes exactly the file (other entries are deleted) and the file's settings, extra naps and
-  Statistics range are restored. Asks a second time, because it syncs to both phones.
+  Statistics range are restored, and its unusual days replace the marked ones (if it has any). Asks a second time,
+  because it syncs to both phones.
 
 Imported entries go through the normal sync path: Firestore batch writes under the current family code (or local
 storage in local-only mode). `pushOff` is exported for completeness but never imported: notifications are per phone.

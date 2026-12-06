@@ -38,6 +38,7 @@ $('#bkexp').addEventListener('click', async () => {
         entries: all,
         settings,
         extraNaps: db ? familyDoc && familyDoc.extraNaps : load('extra', null),
+        unusual: unusualDays(),
         prefs: { statsN: statsDays, pushOff: pushTurnedOff() },
       },
       now,
@@ -165,12 +166,23 @@ $('#igo').addEventListener('click', async () => {
         if (d.extraNaps) up.extraNaps = d.extraNaps;
         if (Object.keys(up).length) await familyRef().set(up, { merge: true });
       }
+      // unusual days: Merge adds the file's to ours, Replace takes the file's (a file from before v3.30 has none)
+      if (d.unusual) {
+        const v = p.mode === 'replace' ? cleanUnusual(d.unusual) : cleanUnusual([...unusualDays(), ...d.unusual]);
+        familyDoc = { ...(familyDoc || {}), unusual: v };
+        await familyRef().set({ unusual: v }, { merge: true });
+      }
       olderEntries = {};
       last30Loaded = false; // older months are fetched again with the new data
     } else {
       entries = p.result;
       save('entries', entries);
       if (p.mode === 'replace' && d.extraNaps) save('extra', d.extraNaps);
+      if (d.unusual)
+        save(
+          'unusual',
+          p.mode === 'replace' ? cleanUnusual(d.unusual) : cleanUnusual([...unusualDays(), ...d.unusual]),
+        );
     }
     if (p.mode === 'replace') {
       if (d.settings) {
