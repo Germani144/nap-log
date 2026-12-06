@@ -7,6 +7,8 @@ const CHART_COLORS = {
   n2: '#d95926',
   n3: '#199e70',
   n4: '#c98500',
+  n5: '#2bb0c4',
+  n6: '#b9b6d9',
   bed: '#d55181',
   awake: '#c98500',
   naps: '#199e70',
@@ -287,9 +289,10 @@ function renderStats() {
   const napS = (k) => days.map((d) => (d.naps[k] ? d.naps[k].s : null)),
     napE = (k) => days.map((d) => (d.naps[k] ? d.naps[k].e : null)),
     napL = (k) => days.map((d) => (d.naps[k] ? d.naps[k].len : null));
-  const maxN = Math.min(4, Math.max(0, ...days.map((d) => d.naps.length))),
+  // one line per nap number that happened in the period (a 5th or 6th nap on an unusual day gets its own line too)
+  const maxN = Math.min(6, Math.max(0, ...days.map((d) => d.naps.length))),
     ks = [...Array(maxN).keys()],
-    col = [CHART_COLORS.n1, CHART_COLORS.n2, CHART_COLORS.n3, CHART_COLORS.n4];
+    col = [CHART_COLORS.n1, CHART_COLORS.n2, CHART_COLORS.n3, CHART_COLORS.n4, CHART_COLORS.n5, CHART_COLORS.n6];
   const tfmt = (v) => clockTime(v);
   let h = `<div class="seg">${[7, 14, 30].map((n) => `<button class="${n === statsDays ? 'on' : ''}"${tapAction('stats-range', { n })}>${n} days</button>`).join('')}</div>`;
   h += lineChart(

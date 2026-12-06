@@ -467,6 +467,27 @@ test('export a period: the last 7 days, or two chosen dates', async () => {
   await done();
 });
 
+test('Statistics: a day with 5 naps gets a Nap 5 line', async () => {
+  const E = [
+    ...madeUpHistory(D0, 10),
+    { id: 'x4', type: 'nap', start: at(D0, -2, 17, 10), end: at(D0, -2, 17, 30) },
+    { id: 'x5', type: 'nap', start: at(D0, -2, 18, 0), end: at(D0, -2, 18, 20) },
+  ];
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
+  await p.page.click('#t-stats');
+  const names = await p.page.locator('#stats .chart[data-k=len] .leg2 .lg').allInnerTexts();
+  assert.ok(
+    names.some((n) => n.startsWith('Nap 5')),
+    'nap 5 in the legend: ' + names,
+  );
+  assert.equal(
+    (await p.page.locator('#stats .chart[data-k=len] svg path[stroke="#2bb0c4"]').count()) > 0 ||
+      (await p.page.locator('#stats .chart[data-k=len] svg circle[fill="#2bb0c4"]').count()) > 0,
+    true,
+  );
+  await done();
+});
+
 test('notifications box behind the bell', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0) });
   assert.equal(await p.page.locator('#bell').getAttribute('class'), 'cog');
