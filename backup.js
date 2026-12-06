@@ -54,12 +54,42 @@ const Backup = (() => {
   };
 
   // ---------- export ----------
-  // state: {entries, settings, extraNaps, prefs:{statsN, pushOff}}; anything else in it (the family code) is ignored
-  function makeExport(state, now, appVer) {
+  // The days to export: 'all', a number of days ending today ('7' = today and the 6 days before), or two dates
+  // (YYYY-MM-DD, from and to, both included, in either order). Returns {from, to} as the start of the first day and the
+  // start of the day after the last one (local time, so clock-change days are whole), null for everything, or
+  // {error} for dates that are missing or invalid.
+  const parseDay = (s) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  };
+  const dayAfter = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  function exportPeriod(choice, now, fromDay, toDay) {
+    if (!choice || choice === 'all') return null;
+    if (choice === 'custom') {
+      let a = parseDay(fromDay),
+        b = parseDay(toDay);
+      if (!a || !b) return { error: 'Choose both dates.' };
+      if (a > b) [a, b] = [b, a];
+      return { from: a.getTime(), to: dayAfter(b) };
+    }
+    const n = parseInt(choice, 10);
+    if (!(n >= 1 && n <= 3660)) return null;
+    const today = new Date(now);
+    return {
+      from: new Date(today.getFullYear(), today.getMonth(), today.getDate() - n + 1).getTime(),
+      to: dayAfter(today),
+    };
+  }
+  // state: {entries, settings, extraNaps, prefs:{statsN, pushOff}}; anything else in it (the family code) is ignored.
+  // period ({from, to} from exportPeriod, or null): only the naps and nights that start in it. The file layout is the
+  // same either way, so an import of a shorter file works as before (Merge adds it; Replace keeps only what is in it).
+  function makeExport(state, now, appVer, period) {
     const seen = new Set(),
       entries = [];
     for (const e of state.entries || [])
-      if (isValidEntry(e) && !seen.has(e.id)) {
+      if (isValidEntry(e) && !seen.has(e.id) && (!period || (e.start >= period.from && e.start < period.to))) {
         seen.add(e.id);
         entries.push(cleanE(e));
       }
@@ -77,7 +107,11 @@ const Backup = (() => {
       entries,
     };
   }
-  const fileName = (now) => `nap-log-${localDay(now)}.json`;
+  // nap-log-2026-12-06.json, or for a period nap-log-2026-11-07-to-2026-12-06.json (the last day included)
+  const fileName = (now, period) =>
+    period
+      ? `nap-log-${localDay(period.from)}-to-${localDay(period.to - 12 * 36e5)}.json`
+      : `nap-log-${localDay(now)}.json`;
   const toText = (obj) => JSON.stringify(obj, null, 1);
 
   // ---------- import ----------
@@ -201,7 +235,19 @@ const Backup = (() => {
     };
   }
 
-  return { FORMAT, VERSION, makeExport, fileName, toText, parseImport, summarize, planImport, cleanE, okPred };
+  return {
+    FORMAT,
+    VERSION,
+    exportPeriod,
+    makeExport,
+    fileName,
+    toText,
+    parseImport,
+    summarize,
+    planImport,
+    cleanE,
+    okPred,
+  };
 })();
 
 if (typeof module !== 'undefined') module.exports = { isValidEntry, cleanSettings, Backup };

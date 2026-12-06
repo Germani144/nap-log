@@ -428,6 +428,45 @@ test('export and import in local-only mode', async () => {
   await done();
 });
 
+test('export a period: the last 7 days, or two chosen dates', async () => {
+  const p = await phone({
+    now: at(D0, 0, 12, 0),
+    storage: { entries: madeUpHistory(D0, 10), settings: S3, family: '' },
+  });
+  await p.page.click('#cog');
+  const exported = async () => {
+    const [dl] = await Promise.all([p.page.waitForEvent('download'), p.page.click('#bkexp')]);
+    return { name: dl.suggestedFilename(), x: JSON.parse(nodeFs.readFileSync(await dl.path(), 'utf8')) };
+  };
+  const all = await exported();
+  await p.page.selectOption('#bkrange', '7');
+  assert.equal(await p.page.isVisible('#bkdates'), false);
+  const week = await exported();
+  assert.ok(week.x.entries.length > 0 && week.x.entries.length < all.x.entries.length);
+  assert.ok(
+    week.x.entries.every((e) => e.start >= at(D0, -6, 0, 0)),
+    'only the last 7 days',
+  );
+  assert.match(week.name, /^nap-log-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.deepEqual(Object.keys(week.x), Object.keys(all.x), 'the same file layout');
+  // choose dates: one day, from noon-to-noon entries it keeps that day's naps and the night that starts on it
+  await p.page.selectOption('#bkrange', 'custom');
+  assert.equal(await p.page.isVisible('#bkdates'), true);
+  const day = new Date(at(D0, -3, 12, 0)),
+    iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  await p.page.fill('#bkfrom', iso);
+  await p.page.fill('#bkto', iso);
+  const one = await exported();
+  assert.equal(one.name, `nap-log-${iso}-to-${iso}.json`);
+  assert.ok(
+    one.x.entries.length > 0 && one.x.entries.every((e) => e.start >= at(D0, -3, 0, 0) && e.start < at(D0, -2, 0, 0)),
+  );
+  await p.page.fill('#bkfrom', '');
+  await p.page.click('#bkexp');
+  assert.equal(await p.text('#bkmsg'), 'Choose both dates.');
+  await done();
+});
+
 test('notifications box behind the bell', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0) });
   assert.equal(await p.page.locator('#bell').getAttribute('class'), 'cog');

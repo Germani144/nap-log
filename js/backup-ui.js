@@ -13,7 +13,18 @@ async function loadAllEntries() {
   const q = await familyRef().collection('entries').get({ source: 'server' });
   return withoutDuplicates(q.docs.map((d) => d.data()).filter(isValidEntry));
 }
+// the period to export: Everything, the last 7/30/90 days, or two dates ("Choose dates…" shows the date fields)
+$('#bkrange').addEventListener('change', () => {
+  const custom = $('#bkrange').value === 'custom';
+  $('#bkdates').hidden = !custom;
+  if (custom && !$('#bkto').value) {
+    $('#bkto').value = isoDay(Date.now());
+    $('#bkfrom').value = isoDay(addDays(startOfDay(Date.now()), -29));
+  }
+});
 $('#bkexp').addEventListener('click', async () => {
+  const period = Backup.exportPeriod($('#bkrange').value, Date.now(), $('#bkfrom').value, $('#bkto').value);
+  if (period && period.error) return showBackupMessage(period.error);
   showBackupMessage('Preparing the export…');
   let all;
   try {
@@ -31,11 +42,12 @@ $('#bkexp').addEventListener('click', async () => {
       },
       now,
       VER,
+      period,
     );
   const url = URL.createObjectURL(new Blob([Backup.toText(x)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = Backup.fileName(now);
+  a.download = Backup.fileName(now, period);
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -248,7 +248,10 @@ why and stops without failing, so forks that skipped reminders get no error emai
 
 In Settings (⚙): **Export data** downloads `nap-log-YYYY-MM-DD.json` with every entry (in shared mode the whole family
 log, read from the server, not just the 14 synced days), the settings, today's added extra naps and the Statistics
-range. It is built in the browser (Blob + download link), so the Content-Security-Policy needed no new address. It
+range. The period picker next to it (v3.29) narrows the entries to the last 7, 30 or 90 days, or two chosen dates
+(both included; `Backup.exportPeriod`): a nap or night counts if it starts in the period, and the file is then named
+`nap-log-FROM-to-TO.json`. The layout stays the same (no new `Backup.VERSION`), so a period file imports like any
+other: Merge adds it, Replace keeps only what is in it. It is built in the browser (Blob + download link), so the Content-Security-Policy needed no new address. It
 **never contains the family code** or any other secret. Layout:
 
 ```
