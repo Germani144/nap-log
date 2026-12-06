@@ -241,7 +241,11 @@ dialog h2 {
   position: relative;
 }
 .secret input {
-  padding-right: 70px;
+  padding-right: 132px;
+}
+/* Show at the right end of the field, Copy just left of it */
+.secret #sfcopy {
+  right: 66px;
 }
 .secret button {
   position: absolute;
