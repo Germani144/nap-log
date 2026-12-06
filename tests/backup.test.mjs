@@ -251,3 +251,53 @@ test('isValidEntry and cleanSettings still behave as before', () => {
   assert.deepEqual(cleanSettings({ targetNaps: '3', bedtime: '20:00' }), { targetNaps: 3, bedtime: '20:00' });
   assert.deepEqual(cleanSettings(null), { targetNaps: 4, bedtime: '19:30' });
 });
+
+test('exportPeriod: everything, the last n days, or two dates (both included, either order)', () => {
+  const { exportPeriod } = Backup;
+  const now = new Date(2026, 11, 6, 7, 30).getTime();
+  assert.equal(exportPeriod('all', now), null);
+  assert.equal(exportPeriod('', now), null);
+  assert.deepEqual(exportPeriod('7', now), {
+    from: new Date(2026, 10, 30).getTime(),
+    to: new Date(2026, 11, 7).getTime(),
+  });
+  assert.deepEqual(exportPeriod('custom', now, '2026-11-01', '2026-11-03'), {
+    from: new Date(2026, 10, 1).getTime(),
+    to: new Date(2026, 10, 4).getTime(),
+  });
+  assert.deepEqual(
+    exportPeriod('custom', now, '2026-11-03', '2026-11-01'),
+    exportPeriod('custom', now, '2026-11-01', '2026-11-03'),
+  );
+  // across the autumn clock change: whole days (25 hours on the 25th)
+  const p = exportPeriod('custom', now, '2026-10-25', '2026-10-25');
+  assert.equal((p.to - p.from) / 36e5, 25);
+  assert.deepEqual(exportPeriod('custom', now, '', '2026-11-03'), { error: 'Choose both dates.' });
+  assert.deepEqual(exportPeriod('custom', now, '2026-02-30', '2026-03-01'), { error: 'Choose both dates.' });
+});
+
+test('makeExport with a period: only the naps and nights that start in it; same layout and name', () => {
+  const t = (d, h) => new Date(2026, 10, d, h).getTime();
+  const entries = [
+    { id: 'a', type: 'night', start: t(1, 19), end: t(2, 6) },
+    { id: 'b', type: 'nap', start: t(2, 9), end: t(2, 10) },
+    { id: 'c', type: 'nap', start: t(3, 9), end: t(3, 10) },
+    { id: 'd', type: 'night', start: t(3, 19), end: t(4, 6) },
+    { id: 'e', type: 'nap', start: t(4, 9), end: null },
+  ];
+  const now = t(4, 12);
+  const period = Backup.exportPeriod('custom', now, '2026-11-02', '2026-11-03');
+  const x = Backup.makeExport({ entries }, now, '9.9', period);
+  assert.deepEqual(
+    x.entries.map((e) => e.id),
+    ['b', 'c', 'd'],
+    'the night that starts on the last day is kept whole',
+  );
+  assert.deepEqual(Object.keys(x), Object.keys(Backup.makeExport({ entries }, now, '9.9')));
+  assert.equal(Backup.fileName(now, period), 'nap-log-2026-11-02-to-2026-11-03.json');
+  assert.equal(Backup.fileName(now, null), 'nap-log-2026-11-04.json');
+  // and the file imports as any other export
+  const back = Backup.parseImport(Backup.toText(x), now);
+  assert.equal(back.ok, true);
+  assert.equal(back.data.entries.length, 3);
+});

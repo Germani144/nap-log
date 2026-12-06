@@ -204,7 +204,9 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
 - **Statistics** (v3): charts of the last 7, 14 or 30 full days (touch a chart for each day's values: since v3.27
   every chart on the page shows that same day at once, crosshair and box, and letting go hides them all): when she falls
   asleep, when she wakes up, how long naps last, night sleep, and her day as stacked bars. Per-day figures come from
-  `dailyStats` in `plan.js`. One scale per chart, so night sleep has its own chart. Colours were checked for
+  `dailyStats` in `plan.js`. One scale per chart, so night sleep has its own chart. Each nap number that happened in
+  the period gets its own line, up to Nap 6 (before v3.29 only up to Nap 4, so a 5th nap was missing from the lines;
+  its time always counted in the day totals). Colours were checked for
   colour-blind separation and contrast on the dark background. Each name in a legend is a button (v3.23): tapping it
   shows only that line (or that part of the day chart) with the axis fitted to it, the other names dimmed; tapping it
   again shows them all (`chartFocus` in `stats.js`, kept while the app is open).
@@ -248,7 +250,10 @@ why and stops without failing, so forks that skipped reminders get no error emai
 
 In Settings (⚙): **Export data** downloads `nap-log-YYYY-MM-DD.json` with every entry (in shared mode the whole family
 log, read from the server, not just the 14 synced days), the settings, today's added extra naps and the Statistics
-range. It is built in the browser (Blob + download link), so the Content-Security-Policy needed no new address. It
+range. The period picker next to it (v3.29) narrows the entries to the last 7, 30 or 90 days, or two chosen dates
+(both included; `Backup.exportPeriod`): a nap or night counts if it starts in the period, and the file is then named
+`nap-log-FROM-to-TO.json`. The layout stays the same (no new `Backup.VERSION`), so a period file imports like any
+other: Merge adds it, Replace keeps only what is in it. It is built in the browser (Blob + download link), so the Content-Security-Policy needed no new address. It
 **never contains the family code** or any other secret. Layout:
 
 ```

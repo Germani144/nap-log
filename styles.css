@@ -260,6 +260,36 @@ dialog h2 {
   align-items: center;
   margin-top: 20px;
 }
+.bk select {
+  width: auto;
+  flex: 0 0 auto;
+}
+/* the date fields sit right under the period choice, before the Export / Import buttons, side by side */
+.bkdates {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+.bk select {
+  order: -2;
+  margin-left: 10px;
+}
+.bkdates[hidden] {
+  display: none;
+}
+.bkdates label {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+}
+.bkdates input {
+  width: 100%;
+  min-width: 0;
+}
 .bk #bkmsg {
   flex-basis: 100%;
   padding: 0 10px;

@@ -242,11 +242,11 @@
             </p>
             <h3>Export and import</h3>
             <p>
-              Settings (⚙) has Export data, which saves everything (all naps and nights, the settings) as one file on
-              this phone, never the family code. Import data reads such a file back. It checks the whole file first and
-              imports nothing if anything in it is wrong, then shows how many entries it holds. Merge adds what is
-              missing and leaves everything else alone. Replace wipes the log and restores it from the file, on both
-              phones, so it asks twice.
+              Settings (⚙) has Export data, which saves everything, or only the days you choose (all naps and nights,
+              the settings) as one file on this phone, never the family code. Import data reads such a file back. It
+              checks the whole file first and imports nothing if anything in it is wrong, then shows how many entries it
+              holds. Merge adds what is missing and leaves everything else alone. Replace wipes the log and restores it
+              from the file, on both phones, so it asks twice.
             </p>
             <h3>Symbols</h3>
             <p>
@@ -309,8 +309,19 @@
       </div>
       <div class="acts"><button id="ssave">Save</button><button class="x" id="scancel">Cancel</button></div>
       <div class="upd bk">
+        <select id="bkrange" aria-label="Period to export">
+          <option value="all">Everything</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="custom">Choose dates…</option>
+        </select>
         <button class="x" id="bkexp">Export data</button><button class="x" id="bkimp">Import data</button
         ><input type="file" id="bkfile" accept=".json,application/json" hidden />
+        <div class="bkdates" id="bkdates" hidden>
+          <label>From <input type="date" id="bkfrom" /></label>
+          <label>to <input type="date" id="bkto" /></label>
+        </div>
         <div class="mu" id="bkmsg" role="status"></div>
       </div>
       <div class="upd">
