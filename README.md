@@ -49,7 +49,7 @@ code that runs at load only touches earlier files):
 | `stats.js`       | The Statistics tab (line and bar charts, touch tooltips shown on every chart at once, tap a legend name to show only that line)                                |
 | `tabs.js`        | Switching tabs by tapping or swiping                                                                                                                           |
 | `history.js`     | The History tab: month calendar and the selected day; loads older months on demand                                                                             |
-| `settings.js`    | The Settings box (targets, family code hidden until Show)                                                                                                      |
+| `settings.js`    | The Settings box (targets, family code hidden until Show; Copy copies it without showing it, since Android Chrome often offers no copy there)                  |
 | `backup-ui.js`   | Export data / Import data in Settings                                                                                                                          |
 | `main.js`        | Startup: the tap-action table (`ACTIONS`), the service worker, Check for updates, the first render                                                             |
 

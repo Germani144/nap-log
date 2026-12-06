@@ -538,6 +538,21 @@ test('an unusual day: marked in History, shared, left out of the plan and the St
   await done();
 });
 
+test('Settings: Copy puts the family code on the clipboard without showing it', async () => {
+  const p = await phone({
+    now: at(D0, 0, 12, 0),
+    storage: { entries: madeUpHistory(D0, 10), settings: S3, family: FAMILY },
+  });
+  await p.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await p.page.click('#cog');
+  assert.equal(await p.page.$eval('#sf', (el) => el.classList.contains('masked')), true);
+  await p.page.click('#sfcopy');
+  await until(async () => (await p.text('#sfcopy')) === 'Copied', { what: 'Copied' });
+  assert.equal(await p.page.evaluate(() => navigator.clipboard.readText()), FAMILY);
+  assert.equal(await p.page.$eval('#sf', (el) => el.classList.contains('masked')), true, 'still hidden');
+  await done();
+});
+
 test('notifications box behind the bell', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0) });
   assert.equal(await p.page.locator('#bell').getAttribute('class'), 'cog');
