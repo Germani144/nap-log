@@ -204,3 +204,38 @@ test('planVsReal: the saved prediction next to what happened', () => {
   assert.equal(planVsReal({ ...nap, pred: { s: 0, len: 60 } }), null);
   assert.equal(planVsReal(null), null);
 });
+
+test('unusual days: a clean list, and the plan learns without them (but keeps today and this morning)', () => {
+  const { cleanUnusual, withoutUnusual, onUnusualDay } = core;
+  assert.deepEqual(cleanUnusual(['2026-12-05', '2026-02-30', 'x', 7, '2026-12-05', '2026-11-01']), [
+    '2026-11-01',
+    '2026-12-05',
+  ]);
+  assert.deepEqual(cleanUnusual(null), []);
+  const t = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const E = [
+    { id: 'n4', type: 'night', start: t(4, 19), end: t(5, 6) }, // the night before the sick day: kept
+    { id: 'a', type: 'nap', start: t(5, 8), end: t(5, 9) }, // the sick day's naps: left out
+    { id: 'b', type: 'nap', start: t(5, 13), end: t(5, 15) },
+    { id: 'n5', type: 'night', start: t(5, 19), end: t(6, 6) }, // ends this morning: kept (today's wake-up)
+    { id: 'c', type: 'nap', start: t(6, 8), end: null }, // today
+  ];
+  const now = t(6, 9);
+  assert.deepEqual(
+    withoutUnusual(E, ['2026-12-05'], now).map((e) => e.id),
+    ['n4', 'n5', 'c'],
+  );
+  assert.equal(withoutUnusual(E, [], now), E);
+  // today itself marked: today's entries still count for today's plan
+  assert.deepEqual(
+    withoutUnusual(E, ['2026-12-06'], now).map((e) => e.id),
+    ['n4', 'a', 'b', 'n5', 'c'],
+  );
+  // a day later, that night (which started on the sick day and ended yesterday) is left out too
+  assert.deepEqual(
+    withoutUnusual(E, ['2026-12-05'], t(7, 9)).map((e) => e.id),
+    ['n4', 'c'],
+  );
+  assert.equal(onUnusualDay(E[1], new Set(['2026-12-05'])), true);
+  assert.equal(onUnusualDay(E[0], new Set(['2026-12-05'])), false);
+});

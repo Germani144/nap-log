@@ -21,12 +21,21 @@ const cleanSettings = (s) => ({
 
 const Backup = (() => {
   const FORMAT = 'nap-log-export',
-    VERSION = 1; // bump VERSION only when the file layout changes; keep reading old ones
+    VERSION = 2; // bump VERSION only when the file layout changes; keep reading old ones
+  // version history: 1 = entries, settings, extraNaps, prefs; 2 (v3.30) adds `unusual`, the days marked unusual
   const DAY = 864e5,
     MAXBYTES = 5e6,
     MAXENTRIES = 50000,
     EARLIEST = Date.UTC(2020, 0, 1);
   const P = (n) => String(n).padStart(2, '0');
+  // a list of days 'YYYY-MM-DD' (the unusual days): valid real dates only, sorted, no repeats, at most 400
+  const isDayString = (d) => {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    const [y, m, day] = d.split('-').map(Number),
+      t = new Date(y, m - 1, day);
+    return t.getMonth() === m - 1 && t.getDate() === day;
+  };
+  const cleanDays = (list) => (Array.isArray(list) ? [...new Set(list.filter(isDayString))].sort().slice(-400) : []);
   const localDay = (t) => {
     const d = new Date(t);
     return d.getFullYear() + '-' + P(d.getMonth() + 1) + '-' + P(d.getDate());
@@ -64,6 +73,10 @@ const Backup = (() => {
     const d = new Date(+m[1], +m[2] - 1, +m[3]);
     return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
   };
+  const dayStart = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).getTime();
+  };
   const dayAfter = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   function exportPeriod(choice, now, fromDay, toDay) {
     if (!choice || choice === 'all') return null;
@@ -82,7 +95,8 @@ const Backup = (() => {
       to: dayAfter(today),
     };
   }
-  // state: {entries, settings, extraNaps, prefs:{statsN, pushOff}}; anything else in it (the family code) is ignored.
+  // state: {entries, settings, extraNaps, unusual, prefs:{statsN, pushOff}}; anything else in it (the family code) is
+  // ignored. unusual: the days marked unusual in History (with a period, only those in it).
   // period ({from, to} from exportPeriod, or null): only the naps and nights that start in it. The file layout is the
   // same either way, so an import of a shorter file works as before (Merge adds it; Replace keeps only what is in it).
   function makeExport(state, now, appVer, period) {
@@ -104,6 +118,9 @@ const Backup = (() => {
       settings: cleanSettings(state.settings),
       extraNaps: isObj(x) && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && isInt(+x.n, 0, 3) ? { day: x.day, n: +x.n } : null,
       prefs: { statsN: [7, 14, 30].includes(+p.statsN) ? +p.statsN : 30, pushOff: !!p.pushOff },
+      unusual: cleanDays(state.unusual).filter(
+        (d) => !period || (dayStart(d) >= period.from && dayStart(d) < period.to),
+      ),
       entries,
     };
   }
@@ -167,6 +184,13 @@ const Backup = (() => {
         return fail('The added extra naps in the file are not valid.');
       extraNaps = { day: x.day, n: x.n };
     }
+    // version 2: the days marked unusual (older files have none)
+    let unusual = null;
+    if (j.unusual != null) {
+      if (!Array.isArray(j.unusual) || j.unusual.length > 400 || !j.unusual.every(isDayString))
+        return fail('The unusual days in the file are not valid.');
+      unusual = cleanDays(j.unusual);
+    }
     let prefs = null;
     if (j.prefs != null) {
       const p = j.prefs;
@@ -186,7 +210,7 @@ const Backup = (() => {
     entries.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
     return {
       ok: true,
-      data: { entries, settings, extraNaps, prefs },
+      data: { entries, settings, extraNaps, prefs, unusual },
       summary: { ...summarize(entries), version: j.version, app: j.app || null, exportedAt: j.exportedAt ?? null },
     };
   }

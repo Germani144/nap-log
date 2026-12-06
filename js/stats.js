@@ -284,7 +284,12 @@ function chartLeave() {
 }
 function renderStats() {
   if (currentTab !== 'stats') return;
-  const days = dailyStats(allEntries(), startOfDay(Date.now()), statsDays),
+  // unusual days (marked in History): kept in the day bars, left out of the lines and their averages
+  const odd = new Set(unusualDays()),
+    days = dailyStats(allEntries(), startOfDay(Date.now()), statsDays).map((d) =>
+      odd.has(isoDay(d.day)) ? { ...d, odd: true, wake: null, bed: null, night: null, naps: [] } : d,
+    ),
+    barDays = dailyStats(allEntries(), startOfDay(Date.now()), statsDays),
     nm = (i) => 'Nap ' + (i + 1);
   const napS = (k) => days.map((d) => (d.naps[k] ? d.naps[k].s : null)),
     napE = (k) => days.map((d) => (d.naps[k] ? d.naps[k].e : null)),
@@ -337,13 +342,17 @@ function renderStats() {
     (v) => duration(v),
     60,
   );
-  h += barChart('day', "Your baby's day", 'Awake, napping and night sleep, per day (complete days only)', days, [
-    { name: 'Night sleep', color: CHART_COLORS.night, vals: days.map((d) => d.night) },
-    { name: 'Naps', color: CHART_COLORS.naps, vals: days.map((d) => d.napSum) },
-    { name: 'Awake', color: CHART_COLORS.awake, vals: days.map((d) => d.awake) },
+  h += barChart('day', "Your baby's day", 'Awake, napping and night sleep, per day (complete days only)', barDays, [
+    { name: 'Night sleep', color: CHART_COLORS.night, vals: barDays.map((d) => d.night) },
+    { name: 'Naps', color: CHART_COLORS.naps, vals: barDays.map((d) => d.napSum) },
+    { name: 'Awake', color: CHART_COLORS.awake, vals: barDays.map((d) => d.awake) },
   ]);
   // how far off the plan was: one curve per kind of prediction, average minutes off per day (see planErrors in plan.js)
-  const pe = planErrors(allEntries(), startOfDay(Date.now()), statsDays),
+  const pe = planErrors(
+      allEntries().filter((e) => !onUnusualDay(e, odd)),
+      startOfDay(Date.now()),
+      statsDays,
+    ),
     errSeries = [
       ['Nap start', 'napStart', CHART_COLORS.n1],
       ['Nap length', 'napLength', CHART_COLORS.n3],
@@ -366,7 +375,8 @@ function renderStats() {
     15,
     { fromZero: true },
   );
-  h += `<div class="foot">Bold numbers are the averages over the period. Touch a chart to see that day on every chart; tap a name to show only that line.</div>`;
+  const oddN = days.filter((d) => d.odd).length;
+  h += `<div class="foot">Bold numbers are the averages over the period.${oddN ? ` ${oddN} unusual ${oddN === 1 ? 'day is' : 'days are'} left out of the lines (still in the day bars).` : ''} Touch a chart to see that day on every chart; tap a name to show only that line.</div>`;
   const el = $('#stats');
   el.innerHTML = h;
   el.querySelectorAll('.chart svg').forEach((s) => {

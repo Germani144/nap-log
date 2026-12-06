@@ -67,6 +67,7 @@ test('export never contains the family code', () => {
     'format',
     'prefs',
     'settings',
+    'unusual',
     'version',
   ]);
 });
@@ -112,7 +113,7 @@ test('round-trip of an empty log', () => {
     nights: 0,
     first: null,
     last: null,
-    version: 1,
+    version: 2,
     app: '3.10',
     exportedAt: NOW,
   });
@@ -300,4 +301,26 @@ test('makeExport with a period: only the naps and nights that start in it; same 
   const back = Backup.parseImport(Backup.toText(x), now);
   assert.equal(back.ok, true);
   assert.equal(back.data.entries.length, 3);
+});
+
+test('format 2: the unusual days are exported, checked and imported; format 1 files still import', () => {
+  const x = makeExport({ entries: [], unusual: ['2026-12-05', 'junk', '2026-12-05', '2026-11-20'] }, NOW, '3.30');
+  assert.equal(x.version, 2);
+  assert.deepEqual(x.unusual, ['2026-11-20', '2026-12-05'], 'sorted, valid, once each');
+  const r = imp(x);
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(r.data.unusual, ['2026-11-20', '2026-12-05']);
+  // a period keeps only the marks inside it
+  const p = Backup.exportPeriod('custom', NOW, '2026-12-01', '2026-12-31');
+  assert.deepEqual(makeExport({ entries: [], unusual: ['2026-11-20', '2026-12-05'] }, NOW, '3.30', p).unusual, [
+    '2026-12-05',
+  ]);
+  // a version 1 file (no unusual days) still imports
+  const { unusual, ...old } = x;
+  const v1 = imp({ ...old, version: 1 });
+  assert.ok(v1.ok, v1.error);
+  assert.equal(v1.data.unusual, null);
+  // anything invalid refuses the whole file
+  for (const bad of [['2026-02-30'], ['5 Dec'], 'x', [1]])
+    assert.equal(imp({ ...x, unusual: bad }).ok, false, JSON.stringify(bad));
 });
