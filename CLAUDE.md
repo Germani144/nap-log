@@ -77,3 +77,18 @@ Nap Log lives at https://germani144.github.io/nap-log/.
 - `tests/sw.test.mjs` and `tests/storage.test.mjs` check these rules; keep them passing.
 - Keep Firebase initialised as it is (the default app). Home log uses the same Firebase project as a differently named app (`cart-log`), now on its own address.
 - The manifest `id` is `nap-log-v2`.
+
+## Scheduled jobs and shared budgets (Pedro's orchestration chat, 2026-12-07)
+
+These apply to all of Pedro's apps (Nap Log, Lift Log, Home log, RideGuide, Smooth Ride, kindle-dash).
+
+- **Schedules:** scheduled jobs avoid minute :00 and :30 (GitHub delays or drops many runs then; use odd minutes such as
+  :13, :23, :43). GitHub's own schedule is unreliable, so a job that must run on time is started by cron-job.org through
+  `workflow_dispatch`, with a fine-grained token for that one repo (Actions read and write, 1-year expiry, stored only at
+  cron-job.org); GitHub's schedule stays only as a backup.
+- **Actions minutes:** public repos run Actions for free. Private repos share 2,000 minutes a month per account, and
+  every run counts as at least one full minute. Under `Germani144`, kindle-dash is the only private repo that uses them
+  (about 1,300 a month). Any new workflow in a private repo, or more runs in kindle-dash, must check that budget first.
+- **Firestore reads:** Nap Log and Home log share one Firebase project (free tier: 50,000 reads a day across both apps
+  and every job). Background jobs read only what they need: one document, or a query with a filter and a limit, never
+  a whole collection on every run. Check the real usage in Firebase console → Firestore → Usage before adding readers.
