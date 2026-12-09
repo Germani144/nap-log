@@ -132,14 +132,17 @@ The full explanation is in the app under **How the plan works**. In short:
   only); the plan re-times the remaining naps. **＋ Log a nap** enters real times.
 - A nap number with **no data** in the past 7 days is planned like a bridge nap: at most 45 min (or the last nap
   number's usual length), halfway between the previous nap and bedtime.
-- **Nap in progress** gets a target length. Before the day's last nap: her usual length for that nap, balanced by half
-  of how far today's earlier naps were from their usual lengths (v3.19). The last nap: today's
-  nap-time target − naps already done today (at least 20 min), but long enough that the stretch to the target bedtime is
-  at most her usual gap before bed + 35 min (capped at 1.5× its usual length). Checked 10 min into every logged nap (v3.3):
-  nap-length error went from 46 to 30 min (the budget overestimated earlier naps), the last nap stayed at ~24 min. Shown as
-  "target +x min" / "past target by x min". The plan assumes she wakes at the target; past it, everything is planned from
-  now. A nap beyond the target number of naps (added, or without data) is a bridge nap: target at most 45 min (her past
-  extra naps: 23–66 min, typically ~37). After an added nap, bedtime aims for its target (no lean towards a later bedtime).
+- **Nap in progress** keeps the length the plan gave it a minute before it started (v3.32): the same number as its PLAN
+  line, so its expected end, the ring, the row and everything planned after it agree with the plan until she wakes.
+  The app only predicts, and nothing new is known while she sleeps. Before v3.32 a different rule took over once the nap
+  started (earlier naps: usual length balanced by half of today's difference; the last nap: what was left of the nap-time
+  goal, but long enough to keep the stretch to the target bedtime near usual), so on 9 Dec the plan said 36 min and the
+  running nap 1h 27m. Replayed on 98 days: nap length 22.5 -> 21.4 min off, next nap during a nap 28.7 -> 28.1, bedtime
+  during the last nap 26.4 -> 27.6, the rest unchanged. Shown as "expected +x" / "x longer than expected" and "expected
+  ~HH:MM" (it used to say "target", which sounded like a goal). The old rules remain only for a nap the plan had no
+  suggestion for. A nap beyond the target number of naps (added, or without data) is a bridge nap: at most 45 min (her
+  past extra naps: 23–66 min, typically ~37). After an added nap, bedtime aims for its target (no lean towards a later
+  bedtime).
 - **Nap length** = the usual length of that nap, lengthened if earlier naps were short so the day reaches the
   usual total nap time (a nap is never stretched beyond 3h 20m; 3 hours before v3.27).
 - **Bedtime** = the target bedtime, allowed to move 60 min either way (30 min before v3.27) to respect the awake limits, leaning about a
@@ -180,7 +183,7 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
   times written along the ring; a label is skipped when it would collide with another label or the sun/moon discs, and
   nap times take priority over the current-time label. A short nap with no room for two labels gets one over its
   middle ("15:59–16:40"), and only its start if that does not fit either. The current time is written along the ring
-  too, but not while a nap runs: then the nap's start and its target end are labelled (v3.25). A nap in progress is a dotted outline up to its target end,
+  too, but not while a nap runs: then the nap's start and its expected end are labelled (v3.25). A nap in progress is a dotted outline up to its expected end,
   filling up as she sleeps. The middle shows the countdown to the next nap or bedtime, its expected time ("at ~10:29")
   and the awake time underneath. Logged naps, the sun and the moon open the same edit box as their plan rows.
 - Once today's target naps (plus any added extra naps) are logged, **Start night** becomes the filled main button and

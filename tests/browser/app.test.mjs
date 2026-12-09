@@ -553,6 +553,24 @@ test('Settings: Copy puts the family code on the clipboard without showing it', 
   await done();
 });
 
+test('a nap in progress: the expected end is its start plus the PLAN line length, shown as "expected"', async () => {
+  const p = await phone({ now: at(D0, 0, 8, 41), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
+  await p.page.getByRole('button', { name: 'Start nap' }).click();
+  await p.setTime(at(D0, 0, 8, 51));
+  const row = await rowText(p, 'Nap 1');
+  const [, planLen] = row.match(/PLAN~\d\d:\d\d–\d\d:\d\d (\d+h \d\dm|\d+m)/);
+  const mins = (t) =>
+    t.includes('h') ? +t.split('h')[0] * 60 + +t.split(' ')[1].replace('m', '') : +t.replace('m', '');
+  const [, hh, mm] = row.match(/expected ~(\d\d):(\d\d)/);
+  assert.equal(+hh * 60 + +mm - (8 * 60 + 41), mins(planLen), 'expected end = real start + the planned length: ' + row);
+  assert.match(await p.text('#hero'), /expected \+/);
+  assert.doesNotMatch(await p.text('#plan'), /target ~/);
+  await p.setTime(at(D0, 0, 8, 41 + mins(planLen) + 12));
+  await p.page.evaluate(() => render());
+  assert.match(await p.text('#hero'), /12 min longer than expected/);
+  await done();
+});
+
 test('notifications box behind the bell', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0) });
   assert.equal(await p.page.locator('#bell').getAttribute('class'), 'cog');
@@ -791,7 +809,7 @@ test('logged rows show what the plan expected and how far off it was', async () 
   assert.equal(await rowText(p, 'Wake-up'), 'Wake-up 06:30 PLAN~06:41 night 11h 00m · 11m early');
   assert.match(
     await rowText(p, 'Nap 1'),
-    /^Nap 1 08:22–now 3m PLAN~08:30–09:32 1h 02m target ~\d\d:\d\d · awake 1h 52m first · 8m early$/,
+    /^Nap 1 08:22–now 3m PLAN~08:30–09:32 1h 02m expected ~\d\d:\d\d · awake 1h 52m first · 8m early$/,
   );
   assert.equal(
     await p.page

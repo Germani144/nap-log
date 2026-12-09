@@ -294,7 +294,7 @@ function render() {
           [angleOf(ringTo), 34],
         ],
         room = (t) => blk.every(([q, g]) => ((Math.abs(q - t) * Math.PI) / 180) * LR >= g);
-      // the target end of the nap in progress
+      // the expected end of the nap in progress
       if (plan.cur && plan.cur.end > nowMin && plan.cur.end < ringTo) {
         const t = angleOf(plan.cur.end);
         if (room(t)) {
@@ -302,7 +302,7 @@ function render() {
           blk.push([t, 40]);
         }
       }
-      // the start of the nap in progress (its end is the target above; "now" is the end of the growing bubble)
+      // the start of the nap in progress (its end is the expected end above; "now" is the end of the growing bubble)
       if (running) {
         const r = naps.find((x) => x.a === running);
         if (r && room(angleOf(r.s))) {
@@ -349,11 +349,11 @@ function render() {
       heroLabel = 'Asleep for';
       heroBig = duration((nowMs - running.start) / 6e4);
       heroSmall = 'since ' + clockTime(minuteOfDay(running.start)) + ' · nap ' + (todaysNaps.indexOf(running) + 1);
-      // the nap's target (what is left of the day's nap-time goal): time left until it, or how far past it your baby is
+      // the nap's expected end (what the plan said before it started): time left until it, or how much longer she has slept
       if (plan.cur) {
         const d = Math.round(plan.cur.end - nowMin),
           mn = (x) => (x < 60 ? x + ' min' : duration(x));
-        heroTime = d > 0 ? 'target +' + mn(d) : 'past target by ' + mn(-d);
+        heroTime = d > 0 ? 'expected +' + mn(d) : mn(-d) + ' longer than expected';
       }
       buttonsHtml = `<button${tapAction('stop', { id: running.id })}>End nap</button>`;
     } else {
@@ -419,7 +419,7 @@ function render() {
           ROW_ICONS.check,
           '',
           'Nap ' + r.n,
-          `<b>${clockTime(r.s)}–${x.end ? clockTime(r.e) : 'now'}</b> &nbsp;${duration((x.end ? r.e : nowMin) - r.s)}${napPlan.line}${notesLine([!x.end && plan.cur ? 'target ~' + clockTime(plan.cur.end) : '', awake], napPlan.off)}`,
+          `<b>${clockTime(r.s)}–${x.end ? clockTime(r.e) : 'now'}</b> &nbsp;${duration((x.end ? r.e : nowMin) - r.s)}${napPlan.line}${notesLine([!x.end && plan.cur ? 'expected ~' + clockTime(plan.cur.end) : '', awake], napPlan.off)}`,
           tapAction('edit', { id: x.id }),
         );
       } else if (r.extra)
