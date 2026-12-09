@@ -127,25 +127,6 @@ test('predFor: what a starting nap or night was predicted to be', async () => {
   assert.equal(predFor(makePlan([], at(0, 9, 0), S), 'nap'), null); // no data, no prediction
 });
 
-test('nap in progress: target = day goal − naps done − usual later naps, kept between 20 min and 3 h', () => {
-  // usual day: 1h + 1h30 + 45m = 3h15 of naps
-  const long = makePlan(
-    [...week(), nap(0, 8, 30, 10, 30), nap(0, 12, 0, 14, 0), nap(0, 16, 0, null)],
-    at(0, 16, 10),
-    S,
-  );
-  assert.equal(Math.round(long.cur.len), 20); // 4h done already: only a short catnap left
-  const short = makePlan(
-    [...week(), nap(0, 8, 30, 9, 0), nap(0, 12, 0, 12, 30), nap(0, 16, 0, null)],
-    at(0, 16, 10),
-    S,
-  );
-  assert.equal(Math.round(short.cur.len), 135); // 1h done: this nap catches up (3h15 − 1h)
-  const first = makePlan([...week(), nap(0, 8, 30, null)], at(0, 8, 40), S);
-  assert.equal(Math.round(first.cur.len), 60); // on a normal day it is the usual length
-  assert.equal(makePlan([nap(0, 8, 30, null)], at(0, 8, 40), S).cur, null); // no data, no target
-});
-
 test('past the target the plan counts from now', () => {
   const p = makePlan([...week(), nap(0, 8, 30, 10, 30), nap(0, 12, 0, 14, 0), nap(0, 16, 0, null)], at(0, 17, 0), S);
   assert.equal(p.rows[2].e, 17 * 60);
@@ -283,36 +264,7 @@ test('a suggested extra nap is not counted until added: countdown to bedtime, be
   assert.ok(q.B > p.B, 'bedtime moves later with the added nap');
 });
 
-test('nap in progress: earlier naps get their usual length; the last one is long enough to keep the stretch to bed near usual', () => {
-  // like 19 Oct: up 05:13, two long naps already past the day's nap-time target, nap 3 started 15:42
-  const E = [
-    ...week().slice(0, -1),
-    night(-1, 19, 30, 5, 13),
-    nap(0, 7, 10, 8, 52),
-    nap(0, 11, 33, 13, 6),
-    nap(0, 15, 42, null),
-  ];
-  const p = makePlan(E, at(0, 15, 54), S);
-  assert.ok(p.cur.len > 20, 'not cut to the 20-min minimum: ' + p.cur.len);
-  assert.ok(19 * 60 + 30 - p.cur.end <= 165 + 35 + 0.5, 'stretch to bedtime at most the usual gap + 35 min'); // usual gap in week(): 16:45-19:30
-  const q = makePlan([...week(), nap(0, 8, 30, null)], at(0, 8, 40), S); // a first nap: its usual length
-  assert.equal(Math.round(q.cur.len), 60);
-});
-
 // Naps balance each other (v3.19): her usual lengths in week() are nap 1 60 min, nap 2 90 min, nap 3 45 min (195 a day).
-test('nap in progress: balanced by half of how far the earlier naps today were from usual', () => {
-  const second = (firstEnd) => {
-    const E = [...week(), nap(0, 8, 30, 8, 30 + firstEnd), nap(0, 12, 0, null)];
-    return makePlan(E, at(0, 12, 10), S).cur.len;
-  };
-  assert.equal(Math.round(second(60)), 90, 'a usual first nap: the usual length');
-  assert.equal(Math.round(second(30)), 105, 'first nap 30 min short: 90 + 15');
-  assert.equal(Math.round(second(100)), 70, 'first nap 40 min long: 90 − 20');
-  // never below 20 minutes, never beyond 3 hours
-  const E = [...week(), nap(0, 6, 40, 11, 40), nap(0, 12, 0, null)];
-  assert.equal(Math.round(makePlan(E, at(0, 12, 10), S).cur.len), 20);
-});
-
 test('after long naps the naps still to come get shorter, never below 60% of usual', () => {
   const plan = (firstLen) => makePlan([...week(), nap(0, 8, 30, 8, 30 + firstLen)], at(0, 11, 0), S);
   // first nap 90 min (30 over): 30 min too much for the day, taken off naps 2 and 3 in proportion (20 + 10)
@@ -387,4 +339,44 @@ test('expected night across the autumn clock change: the usual wake-up minute on
   assert.equal(expectedWakeAfter(6 * 60 + 30, bed), new Date(2026, 9, 25, 6, 30).getTime());
   assert.equal((expectedWakeAfter(390, bed) - bed) / 6e4, 12 * 60, '11 hours on the clock, 12 real hours');
   assert.equal(expectedWakeAfter(null, bed), null);
+});
+
+// v3.32: the app only predicts, and nothing new is known while she sleeps, so a nap in progress keeps the length the
+// plan gave it a minute before it started: the same number as its PLAN line. Her usual naps in week(): 60, 90, 45 min.
+test('nap in progress: keeps the length its PLAN line shows, and the plan after it follows', () => {
+  const { predBefore } = createRequire(import.meta.url)('../plan.js');
+  const days = {
+    'a usual first nap': [...week(), nap(0, 8, 30, null)],
+    'a second nap after a short first one': [...week(), nap(0, 8, 30, 9, 0), nap(0, 12, 0, null)],
+    'a second nap after a long first one': [...week(), nap(0, 8, 30, 10, 10), nap(0, 12, 0, null)],
+    'the last nap after two long ones': [...week(), nap(0, 8, 30, 10, 30), nap(0, 12, 0, 14, 0), nap(0, 16, 0, null)],
+    'the last nap after two short ones': [...week(), nap(0, 8, 30, 9, 0), nap(0, 12, 0, 12, 30), nap(0, 16, 0, null)],
+    'like 9 Dec: a very long first nap': [
+      ...week().slice(0, -1),
+      night(-1, 19, 30, 5, 30),
+      nap(0, 6, 45, 8, 25),
+      nap(0, 10, 37, 11, 35),
+      nap(0, 14, 21, null),
+    ],
+  };
+  for (const [what, E] of Object.entries(days)) {
+    const running = E.find((e) => e.type === 'nap' && !e.end),
+      start = Math.round((running.start - at(0, 0, 0)) / 6e4);
+    for (const later of [10, 40]) {
+      const p = makePlan(E, running.start + later * 6e4, S),
+        plan = predBefore(E, running, S);
+      assert.equal(p.cur.len, plan.len, `${what}, ${later} min in: expected length = the PLAN line`);
+      assert.equal(p.cur.end, start + plan.len, what);
+      const row = p.rows.find((r) => r.a === running);
+      // its row ends there too, or at "now" once she has slept past it
+      assert.equal(row.e, Math.max(start + plan.len, start + later), what);
+    }
+  }
+  // the plan before the nap already balances the day: a short last nap after long ones, a longer one after short ones
+  const len = (E) => makePlan(E, E.at(-1).start + 6e4, S).cur.len;
+  assert.ok(len(days['the last nap after two long ones']) < 45);
+  assert.ok(len(days['the last nap after two short ones']) > 45);
+  assert.equal(len(days['a usual first nap']), 60);
+  // no data at all: no plan, no expected length
+  assert.equal(makePlan([nap(0, 8, 30, null)], at(0, 8, 40), S).cur, null);
 });
