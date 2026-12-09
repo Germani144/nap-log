@@ -144,6 +144,21 @@ function makePlan(entries, nowMs, settings) {
   // to come are shortened after long naps, never below 60% of their usual length.
   const BALANCE = 0.5,
     SHRINK_FLOOR = 0.6;
+  // A nap in progress keeps the length the plan gave it a minute before it started: the same number as its PLAN line
+  // (predFor), so its expected end, the ring and everything planned after it agree with the plan until she wakes. The
+  // app only predicts, and nothing new is known while she sleeps. Backtested (v3.32, same days): the last nap 21.3 ->
+  // 19.4 min off, the other naps 23.0 -> 22.3, bedtime unchanged (26.2). Without a plan for it then (no data yet), the
+  // rules in targetLengthOf below.
+  const napInProgress = todaysNaps.find((e) => !e.end);
+  let plannedLength = null;
+  if (napInProgress) {
+    const before = napInProgress.start - 6e4,
+      earlier = entries
+        .filter((e) => e.id !== napInProgress.id && e.start < before)
+        .map((e) => (e.end && e.end > before ? { ...e, end: null } : e)),
+      r = makePlan(earlier, before, settings).rows.find((x) => !x.a && !x.nodata);
+    if (r && r.s != null && r.e != null) plannedLength = Math.round(r.e - r.s);
+  }
   // a nap number with no data in the past 7 days (say a 4th nap on 3-nap days) borrows the awake window and length of
   // the last nap number that has data, so the plan and bedtime can still be worked out (from = the nap it borrows from)
   const usualOrBorrowedNap = (n) => {
@@ -168,6 +183,7 @@ function makePlan(entries, nowMs, settings) {
     return x;
   };
   const targetLengthOf = (a) => {
+    if (a === napInProgress && plannedLength != null) return plannedLength;
     const n = todaysNaps.indexOf(a) + 1,
       g = napFor(n);
     // a nap beyond her usual number (added, or no data for that nap number) is a bridge nap: at most 45 min, as planned
