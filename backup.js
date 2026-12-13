@@ -116,7 +116,7 @@ const Backup = (() => {
       app: String(appVer || ''),
       exportedAt: now,
       settings: cleanSettings(state.settings),
-      extraNaps: isObj(x) && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && isInt(+x.n, 0, 3) ? { day: x.day, n: +x.n } : null,
+      extraNaps: isObj(x) && /^\d{4}-\d{2}-\d{2}$/.test(x.day) && isInt(+x.n, -8, 3) ? { day: x.day, n: +x.n } : null,
       prefs: { statsN: [7, 14, 30].includes(+p.statsN) ? +p.statsN : 30, pushOff: !!p.pushOff },
       unusual: cleanDays(state.unusual).filter(
         (d) => !period || (dayStart(d) >= period.from && dayStart(d) < period.to),
@@ -180,7 +180,7 @@ const Backup = (() => {
     let extraNaps = null;
     if (j.extraNaps != null) {
       const x = j.extraNaps;
-      if (!isObj(x) || !/^\d{4}-\d{2}-\d{2}$/.test(x.day) || !isInt(x.n, 0, 3))
+      if (!isObj(x) || !/^\d{4}-\d{2}-\d{2}$/.test(x.day) || !isInt(x.n, -8, 3))
         return fail('The added extra naps in the file are not valid.');
       extraNaps = { day: x.day, n: x.n };
     }

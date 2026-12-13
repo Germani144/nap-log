@@ -126,15 +126,32 @@ test('the plan screen from a week of history', async () => {
 
 test('adding and removing an extra nap', async () => {
   const p = await phone({ now: at(D0, 0, 7, 30), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
-  assert.equal(await p.page.locator('#xless').isVisible(), false);
+  assert.equal(await p.page.locator('#xless').innerText(), '− One nap fewer today');
   await p.page.getByRole('button', { name: '＋ Add extra nap' }).click();
   assert.equal(await p.row('Nap 4').count(), 1);
   assert.match(await p.row('Nap 4').innerText(), /no nap 4 lately|~\d\d:\d\d/);
-  assert.equal(await p.page.locator('#xless').isVisible(), true);
+  assert.equal(await p.page.locator('#xless').innerText(), '− Remove extra nap');
   assert.deepEqual((await p.storage('extra')).n, 1);
   await p.page.getByRole('button', { name: '− Remove extra nap' }).click();
   assert.equal(await p.row('Nap 4').count(), 0);
-  assert.equal(await p.page.locator('#xless').isVisible(), false);
+  await done();
+});
+
+test('one nap fewer today, and adding it back (v3.33)', async () => {
+  const p = await phone({ now: at(D0, 0, 7, 30), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
+  assert.equal(await p.row('Nap 3').count(), 1);
+  await p.page.getByRole('button', { name: '− One nap fewer today' }).click();
+  assert.equal(await p.row('Nap 3').count(), 0);
+  assert.equal(await p.row('Nap 2').count(), 1);
+  assert.deepEqual((await p.storage('extra')).n, -1);
+  await p.page.getByRole('button', { name: '− One nap fewer today' }).click(); // again: only one nap left
+  assert.equal(await p.row('Nap 2').count(), 0);
+  await p.page.getByRole('button', { name: '− One nap fewer today' }).click(); // and none
+  assert.equal(await p.row('Nap 1').count(), 0);
+  assert.equal(await p.page.locator('#xless').isVisible(), false, 'nothing left to take out');
+  for (let i = 0; i < 3; i++) await p.page.getByRole('button', { name: '＋ Add the nap back' }).click();
+  assert.equal(await p.row('Nap 3').count(), 1);
+  assert.equal(await p.page.locator('#xbtn').innerText(), '＋ Add extra nap');
   await done();
 });
 

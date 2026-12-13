@@ -180,6 +180,7 @@ test('bad files are refused with a message', () => {
     'bad settings': { ...good, settings: { targetNaps: 30, bedtime: '19:30' } },
     'bad bedtime': { ...good, settings: { targetNaps: 3, bedtime: '<b>7pm</b>' } },
     'bad extra naps': { ...good, extraNaps: { day: 'today', n: 1 } },
+    'too many naps taken out': { ...good, extraNaps: { day: '2026-10-22', n: -9 } },
     'bad prefs': { ...good, prefs: { statsN: 9999 } },
     'bad app version': { ...good, app: '<script>' },
   };
@@ -323,4 +324,10 @@ test('format 2: the unusual days are exported, checked and imported; format 1 fi
   // anything invalid refuses the whole file
   for (const bad of [['2026-02-30'], ['5 Dec'], 'x', [1]])
     assert.equal(imp({ ...x, unusual: bad }).ok, false, JSON.stringify(bad));
+});
+
+test('a nap taken out of today (extraNaps below 0, v3.33) exports and imports', () => {
+  const x = Backup.makeExport({ ...STATE, extraNaps: { day: '2026-10-22', n: -1 } }, NOW, 'test');
+  assert.deepEqual(x.extraNaps, { day: '2026-10-22', n: -1 });
+  assert.deepEqual(Backup.parseImport(JSON.stringify(x)).data.extraNaps, { day: '2026-10-22', n: -1 });
 });

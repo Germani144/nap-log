@@ -70,10 +70,9 @@ const weightedAverage = (xs) => {
   return a / b;
 };
 function makePlan(entries, nowMs, settings) {
-  const MAX_AWAKE = 210,
-    MIN_AWAKE = 30,
+  const MIN_AWAKE = 30,
     MAX_NAP = 200,
-    BEDTIME_FLEX = 60; // awake windows stay within 30m-3.5h; a lengthened nap is capped at 3h20; bedtime may move 60m from the target
+    BEDTIME_FLEX = 60; // awake windows are at least 30m (the longest: maxAwake below); a lengthened nap is capped at 3h20; bedtime may move 60m from the target
   const [bedHour, bedMinute] = (settings.bedtime || '19:30').split(':').map(Number),
     targetBedtime = bedHour * 60 + bedMinute,
     earliestBedtime = targetBedtime - BEDTIME_FLEX,
@@ -120,6 +119,23 @@ function makePlan(entries, nowMs, settings) {
       }
     return xs.length ? weightedAverage(xs) : null;
   };
+  // The longest awake window the plan allows: her average awake window in the past 7 days + 1 hour (v3.33; before, a
+  // fixed 3h 30m, which would squeeze a 2-nap rhythm with 3½-4 hour windows). Every window counts: wake-up to the
+  // first nap, between naps, and the last nap to bedtime. 3h 30m until there is a window to go by.
+  const awakeWindows = [];
+  for (const d in finishedNapsByDay)
+    if (inPastWeek(d)) {
+      const day = finishedNapsByDay[d],
+        woke = wakeUpOf(+d),
+        bed = entries.find((e) => e.type === 'night' && startOfDay(e.start) === +d);
+      let prev = woke ? woke.end : null;
+      for (const e of day) {
+        if (prev != null && e.start > prev) awakeWindows.push((e.start - prev) / 6e4);
+        prev = e.end;
+      }
+      if (bed && prev != null && bed.start > prev) awakeWindows.push((bed.start - prev) / 6e4);
+    }
+  const MAX_AWAKE = awakeWindows.length ? average(awakeWindows) + 60 : 210;
   // target for total nap time per day = average of the daily nap totals over the past 7 days (night sleep not counted)
   const dailyNapTotals = [];
   for (const d in finishedNapsByDay)
@@ -134,7 +150,7 @@ function makePlan(entries, nowMs, settings) {
 
   const running = entries.find((e) => !e.end);
   const todaysNaps = naps.filter((e) => startOfDay(e.start) === today),
-    plannedNaps = Math.max((+settings.targetNaps || 0) + (+settings.extraNaps || 0), todaysNaps.length); // extraNaps: naps added to today's plan by hand
+    plannedNaps = Math.max((+settings.targetNaps || 0) + (+settings.extraNaps || 0), todaysNaps.length); // extraNaps: naps added to today's plan by hand (below 0: taken out, never below the naps she already had)
   // target length of a nap in progress: what is left of the day's nap-time target after the other naps today and
   // the usual length of the naps still to come (between 20 min and 3 h); just its usual length when there is no target
   const CATCH_UP_CAP = 1.5; // catching up: a nap is stretched to at most 1.5× its usual length
@@ -352,6 +368,7 @@ function makePlan(entries, nowMs, settings) {
   const bedtimeLogged = entries.find((e) => e.type === 'night' && startOfDay(e.start) === today);
   let extraSuggestion = null;
   if (
+    (+settings.extraNaps || 0) >= 0 && // not on a day a nap was taken out on purpose (the warning still shows)
     napTimeMissing >= 15 &&
     !bedtimeLogged &&
     !(running && running.type === 'night') &&
@@ -453,6 +470,7 @@ function makePlan(entries, nowMs, settings) {
   //   shift   how far the remaining naps were moved to fit bedtime · bn: tonight's bedtime entry, if logged
   //   next    the next event while awake {label, name, key, t} · want: its reminder {key, at, event, label, time}
   //   avgN    expected night length (minutes) · napDone: nap time so far today (minutes)
+  //   mx      the longest awake window allowed (minutes): her average awake window in the past week + 1 hour
   //   uw      her usual wake-up (minute of the day, average of the last 7 mornings; null without any)
   return {
     cur: runningNapTarget,
@@ -474,6 +492,7 @@ function makePlan(entries, nowMs, settings) {
     next,
     want,
     avgN: nightLength,
+    mx: MAX_AWAKE,
     uw: usualWakeUp,
     napDone: napTimeToday,
   };

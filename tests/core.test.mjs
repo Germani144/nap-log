@@ -68,12 +68,14 @@ test('timeOnDay puts a typed time on a day, also on daylight-saving days', () =>
   assert.equal(timeOnDay(dst, '19:30'), new Date(2026, 9, 25, 19, 30).getTime());
 });
 
-test('extraNapsFrom: only today counts, between 0 and 3', () => {
+test('extraNapsFrom: only today counts, between -8 (naps taken out) and 3', () => {
   assert.equal(extraNapsFrom(null, '2026-10-14'), 0);
   assert.equal(extraNapsFrom({ day: '2026-10-14', n: 1 }, '2026-10-14'), 1);
   assert.equal(extraNapsFrom({ day: '2026-10-13', n: 2 }, '2026-10-14'), 0);
   assert.equal(extraNapsFrom({ day: '2026-10-14', n: 9 }, '2026-10-14'), 3);
-  assert.equal(extraNapsFrom({ day: '2026-10-14', n: -2 }, '2026-10-14'), 0);
+  assert.equal(extraNapsFrom({ day: '2026-10-14', n: -2 }, '2026-10-14'), -2);
+  assert.equal(extraNapsFrom({ day: '2026-10-14', n: -20 }, '2026-10-14'), -8);
+  assert.equal(extraNapsFrom({ day: '2026-10-13', n: -1 }, '2026-10-14'), 0);
   assert.equal(extraNapsFrom({ day: '2026-10-14', n: 'x' }, '2026-10-14'), 0);
   assert.equal(extraNapsFrom({ day: '2026-10-14', n: '2' }, '2026-10-14'), 2);
 });

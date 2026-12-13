@@ -65,8 +65,8 @@ later) is what the app would have predicted just before it started, from the his
 `{s: predicted start, len: predicted length in minutes, n: nap number, v: app version}`. It is used to measure
 real-world accuracy (`tools/accuracy.mjs`).
 
-**The family document** `families/{code}`: `settings` (`targetNaps`, `bedtime`), `extraNaps: {day, n}` (extra naps
-added to today's plan, today only), the next reminder (`notifyAt`, `notifyEvent`, `notifyKey`, `notifyLabel`,
+**The family document** `families/{code}`: `settings` (`targetNaps`, `bedtime`), `extraNaps: {day, n}` (naps
+added to today's plan, or taken out of it when below 0; today only), the next reminder (`notifyAt`, `notifyEvent`, `notifyKey`, `notifyLabel`,
 `notifyTime`, `notifyText`, `notifySent`) and `deadSubs` (subscriptions the push service rejected).
 
 **Duplicates:** the same nap or night stored twice (same type, start and end, different ids, for example once
@@ -117,11 +117,15 @@ settings changes the family's targets.
 The full explanation is in the app under **How the plan works**. In short:
 
 - **Next nap** = end of the previous sleep + her usual awake window before that nap (past 7 days,
-  recent days weighted more: a day's weight halves every 4 days). Awake windows are kept between 30 min and 3h 30m.
+  recent days weighted more: a day's weight halves every 4 days). Awake windows are kept between 30 min and her average
+  awake window of the past 7 days + 1 hour (`mx`, v3.33; every window counts: wake-up to the first nap, between naps,
+  the last nap to bedtime; 3h 30m without data). Before v3.33 the limit was a fixed 3h 30m, which would have squeezed a
+  2-nap rhythm. Replayed on 98 days of her 3-nap history it changes almost nothing (next nap 14.7 -> 14.5 min off,
+  bedtime 25.1 -> 25.3, bedtime during a nap 27.6 -> 28.3), because the limit rarely binds there.
 - **Catch-up** after short naps stretches the remaining naps to at most 1.5× their usual length (and 3 h); after long
   naps the remaining naps get shorter, never below 60% of their usual length (v3.19, shown as "−20m"). If 15+ min are
   still missing, an **extra ("bridge") nap** of 30–45 min is suggested halfway between the last nap and the target bedtime,
-  only with 75 min to 3h 30m awake on each side. Until it is added it is only a suggestion: the countdown and the
+  only with 75 min to the awake limit (`mx`) on each side. Until it is added it is only a suggestion: the countdown and the
   notification go to bedtime, planned without it (usually earlier); once added, bedtime aims for its target.
 - With more naps planned than her data has (an added or borrowed nap), the time until bedtime is shared evenly over the
   remaining awake windows, each at most its usual length, so all remaining naps move earlier.
@@ -130,6 +134,12 @@ The full explanation is in the app under **How the plan works**. In short:
   or deleting an entry (`animateNextRender` before the change, the animation runs on the next render).
 - **＋ Add extra nap** adds a nap to today's plan without times (family document field `extraNaps: {day, n}`, today
   only); the plan re-times the remaining naps. **＋ Log a nap** enters real times.
+- **− One nap fewer today** (v3.33) is its mirror: `extraNaps` below 0 (down to -8) takes the last planned nap out of
+  today's plan, and the rest of the day is re-timed with one nap less (the day's nap time is shared over fewer naps, so
+  they may get longer). It can be tapped again for another one, never below the naps she already had, and **＋ Add the
+  nap back** undoes it. On such a day no bridge nap is suggested; if bedtime can't be reached within the awake limit,
+  the warning still says so. The day still counts as it happened in every average (a 2-nap day counts as 2 naps). The
+  "−" link reads **− Remove extra nap** while added naps are left to take back first.
 - A nap number with **no data** in the past 7 days is planned like a bridge nap: at most 45 min (or the last nap
   number's usual length), halfway between the previous nap and bedtime.
 - **Nap in progress** keeps the length the plan gave it a minute before it started (v3.32): the same number as its PLAN

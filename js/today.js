@@ -456,7 +456,9 @@ function render() {
       rowsHtml += planRow(ROW_ICONS.moonA, 'bd', 'Bedtime', t, tapAction('add', { type: 'night' }));
       if (bedtime != null && bedtime < earliestBedtime - 1)
         footHtml +=
-          '⚠ Not enough naps to stay under 3h 30m awake until your target bedtime. Consider adding a nap.<br>';
+          '⚠ Not enough naps to stay under ' +
+          duration(plan.mx) +
+          ' awake until your target bedtime (her usual awake window + 1 hour). Consider adding a nap.<br>';
     }
     if (shift && !bedtimeEntry)
       footHtml += `Naps moved ${duration(Math.abs(shift))} ${shift > 0 ? 'later' : 'earlier'} than usual to fit bedtime<br>`;
@@ -477,7 +479,12 @@ function render() {
   $('#planfoot').innerHTML = `<div class="foot">${footHtml}</div>`;
   drawAwakeSpan();
   $('#addnap').hidden = !showAddRow;
-  $('#xless').hidden = !extraNapsToday();
+  // ＋/− change today's naps by one: added naps are taken back first, then planned naps can be taken out
+  const extra = extraNapsToday(),
+    napsLeft = plan.rows.filter((r) => !r.a && !r.extra).length;
+  $('#xbtn').textContent = extra < 0 ? '＋ Add the nap back' : '＋ Add extra nap';
+  $('#xless').textContent = extra > 0 ? '− Remove extra nap' : '− One nap fewer today';
+  $('#xless').hidden = !(extra > 0 || napsLeft > 0);
   syncReminder(plan.want);
   if (pendingAnimation && Date.now() - pendingAnimation.t < 4000) {
     const p = pendingAnimation;
