@@ -59,12 +59,24 @@ test('a long nap pushes the next one later', () => {
   assert.equal(starts(makePlan(E, at(0, 10, 40), S))[1], '13:00');
 });
 
-test('awake windows never exceed 3h 30m', () => {
+test('awake windows never exceed her average awake window + 1 hour (v3.33)', () => {
+  // each day: up 06:00, nap 11:00-12:00, nap 12:30-13:30, bed 19:30: windows 5h, 30m and 6h, average 3h 50m
   const E = [];
-  for (let d = -7; d < 0; d++) E.push(night(d - 1, 19, 30, 6, 0), nap(d, 11, 0, 12, 0));
+  for (let d = -7; d < 0; d++) E.push(night(d - 1, 19, 30, 6, 0), nap(d, 11, 0, 12, 0), nap(d, 12, 30, 13, 30));
   E.push(night(-1, 19, 30, 6, 0));
-  const p = makePlan(E, at(0, 7, 0), { targetNaps: 1, bedtime: '19:30' });
-  assert.equal(clockTime(p.rows[0].s), '09:30'); // usual 5h gap capped to 3h30
+  const p = makePlan(E, at(0, 7, 0), { targetNaps: 2, bedtime: '19:30' });
+  assert.equal(Math.round(p.mx), 4 * 60 + 50);
+  assert.equal(clockTime(p.rows[0].s), '10:50', 'the usual 5h window capped at 4h 50m');
+  // on 2 naps her windows get longer, and so does the limit: no squeeze towards the old 3h 30m
+  const two = [];
+  for (let d = -7; d < 0; d++) two.push(night(d - 1, 19, 0, 6, 0), nap(d, 9, 45, 11, 15), nap(d, 15, 0, 16, 0));
+  two.push(night(-1, 19, 0, 6, 0));
+  const q = makePlan(two, at(0, 7, 0), { targetNaps: 2, bedtime: '19:00' });
+  assert.equal(Math.round(q.mx), 4 * 60 + 30, 'windows 3h 45m, 3h 45m and 3h: average 3h 30m + 1h');
+  assert.equal(clockTime(q.rows[0].s), '09:45');
+  assert.equal(clockTime(q.rows[1].s), '15:00', 'a 3h 45m window stays as it is');
+  // nothing to go by yet: 3h 30m
+  assert.equal(makePlan([], at(0, 7, 0), S).mx, 210);
 });
 
 test('bedtime stays within 60 minutes of the target when the naps allow it', () => {

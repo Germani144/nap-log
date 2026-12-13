@@ -117,11 +117,15 @@ settings changes the family's targets.
 The full explanation is in the app under **How the plan works**. In short:
 
 - **Next nap** = end of the previous sleep + her usual awake window before that nap (past 7 days,
-  recent days weighted more: a day's weight halves every 4 days). Awake windows are kept between 30 min and 3h 30m.
+  recent days weighted more: a day's weight halves every 4 days). Awake windows are kept between 30 min and her average
+  awake window of the past 7 days + 1 hour (`mx`, v3.33; every window counts: wake-up to the first nap, between naps,
+  the last nap to bedtime; 3h 30m without data). Before v3.33 the limit was a fixed 3h 30m, which would have squeezed a
+  2-nap rhythm. Replayed on 98 days of her 3-nap history it changes almost nothing (next nap 14.7 -> 14.5 min off,
+  bedtime 25.1 -> 25.3, bedtime during a nap 27.6 -> 28.3), because the limit rarely binds there.
 - **Catch-up** after short naps stretches the remaining naps to at most 1.5× their usual length (and 3 h); after long
   naps the remaining naps get shorter, never below 60% of their usual length (v3.19, shown as "−20m"). If 15+ min are
   still missing, an **extra ("bridge") nap** of 30–45 min is suggested halfway between the last nap and the target bedtime,
-  only with 75 min to 3h 30m awake on each side. Until it is added it is only a suggestion: the countdown and the
+  only with 75 min to the awake limit (`mx`) on each side. Until it is added it is only a suggestion: the countdown and the
   notification go to bedtime, planned without it (usually earlier); once added, bedtime aims for its target.
 - With more naps planned than her data has (an added or borrowed nap), the time until bedtime is shared evenly over the
   remaining awake windows, each at most its usual length, so all remaining naps move earlier.

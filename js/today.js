@@ -456,7 +456,9 @@ function render() {
       rowsHtml += planRow(ROW_ICONS.moonA, 'bd', 'Bedtime', t, tapAction('add', { type: 'night' }));
       if (bedtime != null && bedtime < earliestBedtime - 1)
         footHtml +=
-          '⚠ Not enough naps to stay under 3h 30m awake until your target bedtime. Consider adding a nap.<br>';
+          '⚠ Not enough naps to stay under ' +
+          duration(plan.mx) +
+          ' awake until your target bedtime (her usual awake window + 1 hour). Consider adding a nap.<br>';
     }
     if (shift && !bedtimeEntry)
       footHtml += `Naps moved ${duration(Math.abs(shift))} ${shift > 0 ? 'later' : 'earlier'} than usual to fit bedtime<br>`;
