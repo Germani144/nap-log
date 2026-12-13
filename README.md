@@ -65,8 +65,8 @@ later) is what the app would have predicted just before it started, from the his
 `{s: predicted start, len: predicted length in minutes, n: nap number, v: app version}`. It is used to measure
 real-world accuracy (`tools/accuracy.mjs`).
 
-**The family document** `families/{code}`: `settings` (`targetNaps`, `bedtime`), `extraNaps: {day, n}` (extra naps
-added to today's plan, today only), the next reminder (`notifyAt`, `notifyEvent`, `notifyKey`, `notifyLabel`,
+**The family document** `families/{code}`: `settings` (`targetNaps`, `bedtime`), `extraNaps: {day, n}` (naps
+added to today's plan, or taken out of it when below 0; today only), the next reminder (`notifyAt`, `notifyEvent`, `notifyKey`, `notifyLabel`,
 `notifyTime`, `notifyText`, `notifySent`) and `deadSubs` (subscriptions the push service rejected).
 
 **Duplicates:** the same nap or night stored twice (same type, start and end, different ids, for example once
@@ -134,6 +134,12 @@ The full explanation is in the app under **How the plan works**. In short:
   or deleting an entry (`animateNextRender` before the change, the animation runs on the next render).
 - **＋ Add extra nap** adds a nap to today's plan without times (family document field `extraNaps: {day, n}`, today
   only); the plan re-times the remaining naps. **＋ Log a nap** enters real times.
+- **− One nap fewer today** (v3.33) is its mirror: `extraNaps` below 0 (down to -8) takes the last planned nap out of
+  today's plan, and the rest of the day is re-timed with one nap less (the day's nap time is shared over fewer naps, so
+  they may get longer). It can be tapped again for another one, never below the naps she already had, and **＋ Add the
+  nap back** undoes it. On such a day no bridge nap is suggested; if bedtime can't be reached within the awake limit,
+  the warning still says so. The day still counts as it happened in every average (a 2-nap day counts as 2 naps). The
+  "−" link reads **− Remove extra nap** while added naps are left to take back first.
 - A nap number with **no data** in the past 7 days is planned like a bridge nap: at most 45 min (or the last nap
   number's usual length), halfway between the previous nap and bedtime.
 - **Nap in progress** keeps the length the plan gave it a minute before it started (v3.32): the same number as its PLAN

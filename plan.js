@@ -150,7 +150,7 @@ function makePlan(entries, nowMs, settings) {
 
   const running = entries.find((e) => !e.end);
   const todaysNaps = naps.filter((e) => startOfDay(e.start) === today),
-    plannedNaps = Math.max((+settings.targetNaps || 0) + (+settings.extraNaps || 0), todaysNaps.length); // extraNaps: naps added to today's plan by hand
+    plannedNaps = Math.max((+settings.targetNaps || 0) + (+settings.extraNaps || 0), todaysNaps.length); // extraNaps: naps added to today's plan by hand (below 0: taken out, never below the naps she already had)
   // target length of a nap in progress: what is left of the day's nap-time target after the other naps today and
   // the usual length of the naps still to come (between 20 min and 3 h); just its usual length when there is no target
   const CATCH_UP_CAP = 1.5; // catching up: a nap is stretched to at most 1.5× its usual length
@@ -368,6 +368,7 @@ function makePlan(entries, nowMs, settings) {
   const bedtimeLogged = entries.find((e) => e.type === 'night' && startOfDay(e.start) === today);
   let extraSuggestion = null;
   if (
+    (+settings.extraNaps || 0) >= 0 && // not on a day a nap was taken out on purpose (the warning still shows)
     napTimeMissing >= 15 &&
     !bedtimeLogged &&
     !(running && running.type === 'night') &&

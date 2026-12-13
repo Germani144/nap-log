@@ -479,7 +479,12 @@ function render() {
   $('#planfoot').innerHTML = `<div class="foot">${footHtml}</div>`;
   drawAwakeSpan();
   $('#addnap').hidden = !showAddRow;
-  $('#xless').hidden = !extraNapsToday();
+  // ＋/− change today's naps by one: added naps are taken back first, then planned naps can be taken out
+  const extra = extraNapsToday(),
+    napsLeft = plan.rows.filter((r) => !r.a && !r.extra).length;
+  $('#xbtn').textContent = extra < 0 ? '＋ Add the nap back' : '＋ Add extra nap';
+  $('#xless').textContent = extra > 0 ? '− Remove extra nap' : '− One nap fewer today';
+  $('#xless').hidden = !(extra > 0 || napsLeft > 0);
   syncReminder(plan.want);
   if (pendingAnimation && Date.now() - pendingAnimation.t < 4000) {
     const p = pendingAnimation;

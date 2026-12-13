@@ -15,7 +15,8 @@ function endSleep(id) {
   const e = entries.find((x) => x.id === id);
   if (e) saveEntry({ ...e, end: Date.now() });
 }
-// Extra naps added to today's plan by hand ("＋ Add extra nap"): shared through the family document, reset every day.
+// Naps added to today's plan by hand ("＋ Add extra nap"), or taken out of it below 0 ("− One nap fewer today"):
+// shared through the family document, reset every day.
 const extraNapsToday = () =>
   extraNapsFrom(db ? familyDoc && familyDoc.extraNaps : load('extra', null), isoDay(Date.now()));
 const planSettings = () => ({ ...settings, extraNaps: extraNapsToday() });
@@ -37,7 +38,7 @@ function toggleUnusual(day) {
 
 function setExtraNaps(n) {
   animateNextRender();
-  const v = { day: isoDay(Date.now()), n: Math.max(0, Math.min(3, n)) };
+  const v = { day: isoDay(Date.now()), n: Math.max(EXTRA_MIN, Math.min(EXTRA_MAX, n)) };
   if (db) {
     familyDoc = { ...(familyDoc || {}), extraNaps: v };
     familyRef().set({ extraNaps: v }, { merge: true });

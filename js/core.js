@@ -88,10 +88,13 @@ function parseTypedTime(v) {
 }
 
 // ---------- extra naps ----------
-// How many extra naps were added to today's plan by hand: stored = {day: 'YYYY-MM-DD', n} (family document or this
-// phone), todayIso = today's date. Only today's value counts, kept between 0 and 3.
+// How many naps were added to (or, below 0, taken out of) today's plan by hand ("＋ Add extra nap", "− One nap fewer
+// today", v3.33): stored = {day: 'YYYY-MM-DD', n} (family document or this phone), todayIso = today's date. Only
+// today's value counts, kept between -8 and 3.
+const EXTRA_MIN = -8,
+  EXTRA_MAX = 3;
 function extraNapsFrom(stored, todayIso) {
-  return stored && stored.day === todayIso ? Math.max(0, Math.min(3, Math.round(+stored.n) || 0)) : 0;
+  return stored && stored.day === todayIso ? Math.max(EXTRA_MIN, Math.min(EXTRA_MAX, Math.round(+stored.n) || 0)) : 0;
 }
 
 // ---------- unusual days ----------

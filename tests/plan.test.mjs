@@ -392,3 +392,21 @@ test('nap in progress: keeps the length its PLAN line shows, and the plan after 
   // no data at all: no plan, no expected length
   assert.equal(makePlan([nap(0, 8, 30, null)], at(0, 8, 40), S).cur, null);
 });
+
+test('one nap fewer today (extraNaps -1, v3.33): the rest of the day is planned with one nap less', () => {
+  const E = [...week(), nap(0, 8, 30, 9, 15)],
+    t = at(0, 9, 30);
+  const base = makePlan(E, t, S),
+    fewer = makePlan(E, t, { ...S, extraNaps: -1 }),
+    planned = (p) => p.rows.filter((r) => !r.a && !r.extra);
+  assert.equal(planned(base).length, 2);
+  assert.equal(planned(fewer).length, 1);
+  assert.ok(!fewer.rows.some((r) => r.extra), 'no extra nap suggested on a day a nap was taken out');
+  // the one nap left may be longer: the day's nap time is shared over fewer naps
+  assert.ok(planned(fewer)[0].e - planned(fewer)[0].s >= planned(base)[0].e - planned(base)[0].s);
+  // never fewer than the naps she already had
+  const none = makePlan(E, t, { ...S, extraNaps: -5 });
+  assert.equal(planned(none).length, 0);
+  assert.equal(none.rows.filter((r) => r.a).length, 1);
+  assert.ok(none.B != null, 'bedtime is still planned');
+});
