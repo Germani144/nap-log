@@ -597,6 +597,28 @@ function dailyStats(entries, today, days) {
   return out;
 }
 
+// Night sleep by bedtime (Statistics, v3.34): the nights of dailyStats grouped by bedtime in steps of `step` minutes,
+// each group with how many nights, their average length and the average wake-up the next morning (minute of day).
+// Days without a bedtime or a finished night (and unusual days, which the caller clears) are left out.
+function nightByBedtime(days, step = 30) {
+  const groups = new Map();
+  for (const d of days)
+    if (d.bed != null && d.night != null) {
+      const from = Math.floor(d.bed / step) * step;
+      if (!groups.has(from)) groups.set(from, []);
+      groups.get(from).push(d);
+    }
+  return [...groups.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([from, ds]) => ({
+      from,
+      to: from + step,
+      n: ds.length,
+      night: average(ds.map((d) => d.night)),
+      wake: average(ds.map((d) => (d.bed + d.night) % (24 * 60))),
+    }));
+}
+
 if (typeof module !== 'undefined')
   module.exports = {
     makePlan,
@@ -607,6 +629,7 @@ if (typeof module !== 'undefined')
     predBefore,
     planErrors,
     dailyStats,
+    nightByBedtime,
     startOfDay,
     minuteOfDay,
     clockTime,

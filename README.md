@@ -46,7 +46,7 @@ code that runs at load only touches earlier files):
 | `today.js`       | `render()`: the Today tab (ring, countdown, buttons, plan), the plan animation, then History and Statistics                                                    |
 | `edit-dialog.js` | The edit box for a nap or night: `openEdit`, `openAdd`, `logWake`, Save, Resume and Delete                                                                     |
 | `notify.js`      | The reminder written for the sender (`syncReminder`), push subscriptions and the bell box                                                                      |
-| `stats.js`       | The Statistics tab (line and bar charts, touch tooltips shown on every chart at once, tap a legend name to show only that line)                                |
+| `stats.js`       | The Statistics tab (line and bar charts, night sleep by bedtime, touch tooltips on every chart at once, tap a legend name to show only that line)              |
 | `tabs.js`        | Switching tabs by tapping or swiping                                                                                                                           |
 | `history.js`     | The History tab: month calendar and the selected day; loads older months on demand                                                                             |
 | `settings.js`    | The Settings box (targets, family code hidden until Show; Copy copies it without showing it, since Android Chrome often offers no copy there)                  |
@@ -230,6 +230,11 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
   colour-blind separation and contrast on the dark background. Each name in a legend is a button (v3.23): tapping it
   shows only that line (or that part of the day chart) with the axis fitted to it, the other names dimmed; tapping it
   again shows them all (`chartFocus` in `stats.js`, kept while the app is open).
+- **Night sleep by bedtime** (Statistics, v3.34): the period's nights grouped by half hour of bedtime, each with its
+  average night length (a dot, faint with fewer than 3 nights), how many nights and the average wake-up after them
+  (`nightByBedtime` in `plan.js`, unusual days left out). It shows whether earlier bedtimes buy longer nights: so far
+  her wake-up hardly moves with bedtime, so a later bedtime has meant a shorter night. Not a per-day chart, so it has no
+  touch crosshair.
   The last chart, **How far off the plan was** (v3.21), plots per day how many minutes the app was off, from the
   predictions saved with each entry (`planErrors` in `plan.js`): nap start, nap length, bedtime and wake-up (night
   length vs the expected night). Several naps on a day are averaged as absolute errors, so −20 and +20 count as 20. The
