@@ -410,3 +410,25 @@ test('one nap fewer today (extraNaps -1, v3.33): the rest of the day is planned 
   assert.equal(none.rows.filter((r) => r.a).length, 1);
   assert.ok(none.B != null, 'bedtime is still planned');
 });
+
+test('nightByBedtime: nights grouped by half hour of bedtime, with their average length and wake-up (v3.34)', () => {
+  const { nightByBedtime } = createRequire(import.meta.url)('../plan.js');
+  const d = (bedH, bedM, night) => ({ bed: bedH * 60 + bedM, night });
+  const g = nightByBedtime([
+    d(19, 40, 630), // 19:40 -> 06:10
+    d(19, 50, 620), // 19:50 -> 06:10
+    d(20, 10, 600), // 20:10 -> 06:10
+    d(20, 40, 560), // 20:40 -> 06:00
+    { bed: 20 * 60, night: null }, // night not finished
+    { bed: null, night: 600 }, // no bedtime (an unusual day)
+  ]);
+  assert.deepEqual(
+    g.map((x) => [clockTime(x.from), clockTime(x.to), x.n, x.night, clockTime(x.wake)]),
+    [
+      ['19:30', '20:00', 2, 625, '06:10'],
+      ['20:00', '20:30', 1, 600, '06:10'],
+      ['20:30', '21:00', 1, 560, '06:00'],
+    ],
+  );
+  assert.deepEqual(nightByBedtime([]), []);
+});

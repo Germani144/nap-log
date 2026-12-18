@@ -333,12 +333,13 @@ test('shared History loads older months; Statistics draws its charts', async () 
   assert.match(await p.text('#day'), /Wednesday 14 October/);
 
   await p.page.click('#t-stats');
-  assert.equal(await p.page.locator('#stats .chart').count(), 6);
+  assert.equal(await p.page.locator('#stats .chart').count(), 7);
   assert.deepEqual(await p.page.locator('#stats .chart h2').allInnerTexts(), [
     'When your baby falls asleep',
     'When your baby wakes up',
     'How long naps last',
     'Night sleep',
+    'Night sleep by bedtime',
     "Your baby's day",
     'How far off the plan was',
   ]);
@@ -481,6 +482,20 @@ test('export a period: the last 7 days, or two chosen dates', async () => {
   await p.page.fill('#bkfrom', '');
   await p.page.click('#bkexp');
   assert.equal(await p.text('#bkmsg'), 'Choose both dates.');
+  await done();
+});
+
+test('Statistics: night sleep by bedtime (v3.34)', async () => {
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
+  await p.page.click('#t-stats');
+  const c = p.page.locator('#stats .chart[data-k=bynight]');
+  assert.equal(await c.locator('h2').innerText(), 'Night sleep by bedtime');
+  const texts = (sel) => c.locator(sel).evaluateAll((ts) => ts.map((t) => t.textContent)); // SVG text has no innerText
+  const rows = await texts('svg text.bn');
+  assert.ok(rows.length >= 1 && rows.every((r) => /^\d\d:\d\d–\d\d:\d\d$/.test(r)), JSON.stringify(rows));
+  assert.equal(await c.locator('svg circle').count(), rows.length);
+  assert.match((await texts('svg text.bk'))[0], /^\d+ nights? · up \d\d:\d\d$/);
+  await c.locator('svg').hover(); // not a per-day chart: touching it must not throw
   await done();
 });
 
@@ -1046,7 +1061,7 @@ test('Statistics plots how far off the plan was', async () => {
 test('touching a day on one chart shows that day on every chart; letting go hides them all', async () => {
   const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
   await p.page.click('#t-stats');
-  const charts = p.page.locator('#stats .chart:has(svg)');
+  const charts = p.page.locator('#stats .chart:has(svg g.hov)'); // the per-day charts (not night sleep by bedtime)
   const n = await charts.count();
   assert.ok(n >= 4);
   // touch the middle of the first chart's plot
