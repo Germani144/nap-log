@@ -69,6 +69,11 @@ const weightedAverage = (xs) => {
   });
   return a / b;
 };
+// A finished "night" shorter than 4 hours is not a night (v3.36): a Wake up tapped by mistake in the evening, or a
+// night started and stopped again. It is left out wherever a night is looked up (wake-ups, bedtimes, night lengths,
+// Statistics): on 20 Dec one ending at 20:49 made her usual wake-up 10:56 and the expected wake-up ~02:00.
+const MIN_NIGHT = 240;
+const isNight = (e) => e.type === 'night' && (e.end == null || e.end - e.start >= MIN_NIGHT * 6e4);
 function makePlan(entries, nowMs, settings) {
   const MIN_AWAKE = 30,
     MAX_NAP = 200,
@@ -85,7 +90,7 @@ function makePlan(entries, nowMs, settings) {
     finishedNapsByDay = groupByDay(naps.filter((e) => e.end));
   // recent days count more: a day's weight halves every 4 days (tested on the logged history: this tracks changes sooner)
   const dayWeight = (day) => Math.pow(0.5, Math.round((today - day) / DAY) / 4);
-  const wakeUpOf = (day) => entries.find((e) => e.type === 'night' && e.end && startOfDay(e.end) === day); // that morning's wake-up
+  const wakeUpOf = (day) => entries.find((e) => isNight(e) && e.end && startOfDay(e.end) === day); // that morning's wake-up
   // the n-th nap of the day: usual start, usual length, and the usual awake window before it (from the end of the previous sleep).
   // The awake window is what the plan is built on: a late wake-up or a long nap moves everything after it.
   const usualNap = (n) => {
@@ -113,7 +118,7 @@ function makePlan(entries, nowMs, settings) {
     const xs = [];
     for (const d in finishedNapsByDay)
       if (inPastWeek(d)) {
-        const b = entries.find((e) => e.type === 'night' && startOfDay(e.start) === +d),
+        const b = entries.find((e) => isNight(e) && startOfDay(e.start) === +d),
           l = finishedNapsByDay[d][finishedNapsByDay[d].length - 1];
         if (b && b.start > l.end) xs.push([(b.start - l.end) / 6e4, dayWeight(+d)]);
       }
@@ -127,7 +132,7 @@ function makePlan(entries, nowMs, settings) {
     if (inPastWeek(d)) {
       const day = finishedNapsByDay[d],
         woke = wakeUpOf(+d),
-        bed = entries.find((e) => e.type === 'night' && startOfDay(e.start) === +d);
+        bed = entries.find((e) => isNight(e) && startOfDay(e.start) === +d);
       let prev = woke ? woke.end : null;
       for (const e of day) {
         if (prev != null && e.start > prev) awakeWindows.push((e.start - prev) / 6e4);
@@ -142,9 +147,9 @@ function makePlan(entries, nowMs, settings) {
     if (inPastWeek(d)) dailyNapTotals.push(finishedNapsByDay[d].reduce((s, e) => s + (e.end - e.start) / 6e4, 0));
   const napTarget = dailyNapTotals.length ? average(dailyNapTotals) : null;
   // wake-up: this morning's real one, or the average of the past 7 mornings
-  const wokeThisMorning = entries.find((e) => e.type === 'night' && e.end && e.end >= today);
+  const wokeThisMorning = entries.find((e) => isNight(e) && e.end && e.end >= today);
   const pastWakeUps = entries
-    .filter((e) => e.type === 'night' && e.end && e.end >= weekStart && e.end < today)
+    .filter((e) => isNight(e) && e.end && e.end >= weekStart && e.end < today)
     .map((e) => minuteOfDay(e.end));
   const wakeUp = wokeThisMorning ? minuteOfDay(wokeThisMorning.end) : pastWakeUps.length ? average(pastWakeUps) : null;
 
@@ -365,7 +370,7 @@ function makePlan(entries, nowMs, settings) {
   // each side (so it is never right after a nap or right before bed) and at most 3h 30m. Until it is added,
   // bedtime and the countdown ignore it; once added (extraNaps) it becomes a planned nap and bedtime aims for its target.
   // This also covers days where all planned naps are done too early to reach bedtime.
-  const bedtimeLogged = entries.find((e) => e.type === 'night' && startOfDay(e.start) === today);
+  const bedtimeLogged = entries.find((e) => isNight(e) && startOfDay(e.start) === today);
   let extraSuggestion = null;
   if (
     (+settings.extraNaps || 0) >= 0 && // not on a day a nap was taken out on purpose (the warning still shows)
@@ -409,7 +414,7 @@ function makePlan(entries, nowMs, settings) {
   if (bedtime != null && gapBeforeBed != null && plan.last != null && best && best.ok && !endsWithAddedNap)
     bedtime = Math.min(Math.max(0.65 * bedtime + 0.35 * (plan.last + gapBeforeBed), best.x), best.y);
   // a suggested extra nap is only a suggestion: until it is added (extraNaps), bedtime is planned without it
-  const bedtimeEntry = entries.find((e) => e.type === 'night' && startOfDay(e.start) === today);
+  const bedtimeEntry = entries.find((e) => isNight(e) && startOfDay(e.start) === today);
 
   // the next event while awake, and the notification for it (30 min before)
   let next = null,
@@ -438,10 +443,10 @@ function makePlan(entries, nowMs, settings) {
   // average, against 33 min for "bedtime + the average night length" (v3.28). Without mornings to go by, or for a
   // night outside 6-14 hours, the average of the nights in the last 8 days.
   const recentWakeUps = entries
-      .filter((e) => e.type === 'night' && e.end && e.end >= nowMs - 7 * DAY && e.end <= nowMs)
+      .filter((e) => isNight(e) && e.end && e.end >= nowMs - 7 * DAY && e.end <= nowMs)
       .map((e) => minuteOfDay(e.end)),
     usualWakeUp = recentWakeUps.length ? average(recentWakeUps) : null;
-  const recentNights = entries.filter((e) => e.type === 'night' && e.end && e.end >= nowMs - 8 * DAY),
+  const recentNights = entries.filter((e) => isNight(e) && e.end && e.end >= nowMs - 8 * DAY),
     averageNight = recentNights.length ? average(recentNights.map((e) => (e.end - e.start) / 6e4)) : 630,
     nightFrom =
       running && running.type === 'night'
@@ -553,8 +558,8 @@ function planErrors(entries, today, days) {
         errs.napStart.push(Math.abs(e.start - e.pred.s) / 6e4);
         errs.napLength.push(Math.abs(len - e.pred.len));
       }
-      if (e.type === 'night' && startOfDay(e.start) === day) errs.bedtime.push(Math.abs(e.start - e.pred.s) / 6e4);
-      if (e.type === 'night' && startOfDay(e.end) === day) errs.wakeUp.push(Math.abs(len - e.pred.len));
+      if (isNight(e) && startOfDay(e.start) === day) errs.bedtime.push(Math.abs(e.start - e.pred.s) / 6e4);
+      if (isNight(e) && startOfDay(e.end) === day) errs.wakeUp.push(Math.abs(len - e.pred.len));
     }
     const row = { day };
     for (const k of KEYS) {
@@ -577,8 +582,8 @@ function dailyStats(entries, today, days) {
       .filter((e) => e.type === 'nap' && e.end && startOfDay(e.start) === day)
       .sort((a, b) => a.start - b.start)
       .map((e) => ({ s: minuteOfDay(e.start), e: minuteOfDay(e.end), len: (e.end - e.start) / 6e4 }));
-    const wn = entries.find((e) => e.type === 'night' && e.end && startOfDay(e.end) === day),
-      bn = entries.find((e) => e.type === 'night' && startOfDay(e.start) === day);
+    const wn = entries.find((e) => isNight(e) && e.end && startOfDay(e.end) === day),
+      bn = entries.find((e) => isNight(e) && startOfDay(e.start) === day);
     const wake = wn ? minuteOfDay(wn.end) : null;
     let bed = bn ? minuteOfDay(bn.start) : null;
     if (bed != null && bed < 12 * 60) bed += 24 * 60;

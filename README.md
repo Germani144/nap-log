@@ -140,6 +140,10 @@ The full explanation is in the app under **How the plan works**. In short:
   nap back** undoes it. On such a day no bridge nap is suggested; if bedtime can't be reached within the awake limit,
   the warning still says so. The day still counts as it happened in every average (a 2-nap day counts as 2 naps). The
   "−" link reads **− Remove extra nap** while added naps are left to take back first.
+- **Mis-tapped nights** (v3.36): a finished night shorter than 4 hours (`MIN_NIGHT`, `isNight` in `plan.js`) is not a
+  night anywhere in the plan or Statistics: not a morning wake-up, not a bedtime, not a night length. On 20 Dec a Wake
+  up tapped by mistake at 20:49, plus two nights started and stopped, made her usual wake-up 10:56 and the expected
+  wake-up ~02:00. The entries stay in History, so they can still be deleted there.
 - **How was the night?** (v3.35): once last night has ended, Today asks for a subjective rating, **Bad / Okay / Good**,
   until one of you taps it or until noon (`renderRatePrompt` in `today.js`). It is saved on the night as `rating` (1, 2,
   3; `nightRating` in `backup.js` treats anything else as unrated), synced like any change to the night, and can be set,
