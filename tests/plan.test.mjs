@@ -432,3 +432,19 @@ test('nightByBedtime: nights grouped by half hour of bedtime, with their average
   );
   assert.deepEqual(nightByBedtime([]), []);
 });
+
+test("ratingCounts: the period's rated nights by bad / okay / good, unusual days left out (v3.35)", () => {
+  const { ratingCounts } = createRequire(import.meta.url)('../plan.js');
+  const N = (d, h, rating, id = 'n' + d + h) => ({
+    id,
+    type: 'night',
+    start: at(d, h, 0),
+    end: at(d + 1, 6, 0),
+    rating,
+  });
+  const E = [N(-4, 19, 1), N(-3, 19, 3), N(-3, 21, 2), N(-2, 19, 3), N(-1, 19, 7), N(-5, 19, 3), nap(-2, 9, 0, 10, 0)];
+  const days = [-4, -3, -2, -1].map((d) => ({ day: at(d, 0, 0), odd: d === -2 }));
+  // day -3 has two nights: the later one counts; day -2 is unusual; day -1 has a broken rating; day -5 is outside
+  assert.deepEqual(ratingCounts(E, days), [1, 1, 0]);
+  assert.deepEqual(ratingCounts([], days), [0, 0, 0]);
+});

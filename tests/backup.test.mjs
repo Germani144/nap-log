@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const { isValidEntry, cleanSettings, Backup } = createRequire(import.meta.url)('../backup.js');
+const { isValidEntry, nightRating, cleanSettings, Backup } = createRequire(import.meta.url)('../backup.js');
 const { makeExport, fileName, toText, parseImport, planImport, summarize, FORMAT, VERSION } = Backup;
 
 const NOW = new Date(2026, 9, 22, 20, 0).getTime(); // "now" = 22 Oct 2026 20:00 local
@@ -113,7 +113,7 @@ test('round-trip of an empty log', () => {
     nights: 0,
     first: null,
     last: null,
-    version: 2,
+    version: VERSION,
     app: '3.10',
     exportedAt: NOW,
   });
@@ -306,7 +306,7 @@ test('makeExport with a period: only the naps and nights that start in it; same 
 
 test('format 2: the unusual days are exported, checked and imported; format 1 files still import', () => {
   const x = makeExport({ entries: [], unusual: ['2026-12-05', 'junk', '2026-12-05', '2026-11-20'] }, NOW, '3.30');
-  assert.equal(x.version, 2);
+  assert.equal(x.version, VERSION);
   assert.deepEqual(x.unusual, ['2026-11-20', '2026-12-05'], 'sorted, valid, once each');
   const r = imp(x);
   assert.ok(r.ok, r.error);
@@ -330,4 +330,31 @@ test('a nap taken out of today (extraNaps below 0, v3.33) exports and imports', 
   const x = Backup.makeExport({ ...STATE, extraNaps: { day: '2026-10-22', n: -1 } }, NOW, 'test');
   assert.deepEqual(x.extraNaps, { day: '2026-10-22', n: -1 });
   assert.deepEqual(Backup.parseImport(JSON.stringify(x)).data.extraNaps, { day: '2026-10-22', n: -1 });
+});
+
+test('format 3: night ratings are exported and imported; broken ones dropped; format 2 files still import (v3.35)', () => {
+  const n = (id, rating) => ({ id, type: 'night', start: NOW - 864e5, end: NOW - 864e5 + 36e6, rating });
+  assert.equal(nightRating(n('a', 2)), 2);
+  assert.equal(nightRating(n('a', 4)), null);
+  assert.equal(nightRating(n('a', '3')), null);
+  assert.equal(nightRating({ id: 'b', type: 'nap', start: 1, end: 2, rating: 3 }), null, 'only nights are rated');
+  const x = makeExport(
+    { entries: [n('a', 3), { ...n('b', 9), start: NOW - 2 * 864e5, end: NOW - 2 * 864e5 + 36e6 }] },
+    NOW,
+    '3.35',
+  );
+  assert.equal(x.version, 3);
+  assert.deepEqual(
+    x.entries.map((e) => [e.id, e.rating]),
+    [
+      ['b', undefined],
+      ['a', 3],
+    ],
+  );
+  const r = imp(x);
+  assert.ok(r.ok, r.error);
+  assert.equal(r.data.entries.find((e) => e.id === 'a').rating, 3);
+  const old = imp({ ...x, version: 2, entries: [{ ...n('c'), rating: undefined }] });
+  assert.ok(old.ok, old.error);
+  assert.equal('rating' in old.data.entries[0], false);
 });

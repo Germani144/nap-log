@@ -1104,3 +1104,34 @@ button.x.wide {
 .oddday b {
   color: var(--lamp);
 }
+
+/* night rating (v3.35): the morning prompt on Today and the row in the edit box */
+#rate {
+  margin: 18px auto 0;
+  text-align: center;
+}
+#rate .rq {
+  font-weight: 700;
+  font-size: 17px;
+}
+#rate .rs {
+  color: var(--mute);
+  font-size: 14px;
+  margin-top: 2px;
+}
+.rbtns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.rbtns button {
+  padding: 10px 0;
+}
+.rbtns button.on {
+  background: var(--lilac);
+  color: var(--ink);
+}
+#erate {
+  margin-top: 16px;
+}

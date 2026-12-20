@@ -474,6 +474,7 @@ function render() {
   const nb = $('#nowbtns');
   nb.className = 'nowbtns' + (oneButton ? ' one' : '');
   nb.innerHTML = buttonsHtml;
+  renderRatePrompt();
   $('#plantitle').textContent = planTitle;
   $('#plan').innerHTML = rowsHtml;
   $('#planfoot').innerHTML = `<div class="foot">${footHtml}</div>`;
@@ -494,4 +495,23 @@ function render() {
 
   renderHistory();
   renderStats();
+}
+
+// "How was the night?" (v3.35): after last night has ended, until it is rated or until noon. A tap saves the rating on
+// the night (both phones); it can be changed later in History.
+const RATE_UNTIL_HOUR = 12;
+function renderRatePrompt() {
+  const box = $('#rate'),
+    now = Date.now(),
+    n = allEntries()
+      .filter((e) => e.type === 'night' && e.end && startOfDay(e.end) === startOfDay(now))
+      .sort((a, b) => b.end - a.end)[0];
+  const show = !!n && !nightRating(n) && new Date(now).getHours() < RATE_UNTIL_HOUR;
+  box.hidden = !show;
+  if (!show) return (box.innerHTML = '');
+  const b = (r, name) => `<button class="alt"${tapAction('rate-night', { id: n.id, r })}>${name}</button>`;
+  box.innerHTML =
+    `<div class="rq">How was the night?</div>` +
+    `<div class="rs">${duration((n.end - n.start) / 6e4)} · ${clockTime(minuteOfDay(n.start))}–${clockTime(minuteOfDay(n.end))}</div>` +
+    `<div class="rbtns">${b(1, 'Bad')}${b(2, 'Okay')}${b(3, 'Good')}</div>`;
 }

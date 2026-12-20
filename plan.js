@@ -619,6 +619,21 @@ function nightByBedtime(days, step = 30) {
     }));
 }
 
+// Night ratings (Statistics, v3.35): how many of the nights that started on `days` (dailyStats days; those marked odd,
+// the unusual days, are left out) were rated 1 bad, 2 okay, 3 good. Returns [bad, okay, good].
+function ratingCounts(entries, days) {
+  const byDay = new Map();
+  for (const e of entries)
+    if (e.type === 'night' && [1, 2, 3].includes(e.rating)) {
+      const d = startOfDay(e.start),
+        had = byDay.get(d);
+      if (!had || e.start > had.start) byDay.set(d, e); // two nights on one day: the later one
+    }
+  const c = [0, 0, 0];
+  for (const d of days) if (!d.odd && byDay.has(d.day)) c[byDay.get(d.day).rating - 1]++;
+  return c;
+}
+
 if (typeof module !== 'undefined')
   module.exports = {
     makePlan,
@@ -630,6 +645,7 @@ if (typeof module !== 'undefined')
     planErrors,
     dailyStats,
     nightByBedtime,
+    ratingCounts,
     startOfDay,
     minuteOfDay,
     clockTime,

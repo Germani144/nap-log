@@ -13,6 +13,8 @@ const isValidEntry = (e) =>
   (e.type === 'nap' || e.type === 'night') &&
   Number.isFinite(e.start) &&
   (e.end == null || Number.isFinite(e.end));
+// a night's rating (v3.35, tapped the morning after): 1 bad, 2 okay, 3 good; anything else counts as not rated
+const nightRating = (e) => (e && e.type === 'night' && [1, 2, 3].includes(e.rating) ? e.rating : null);
 // settings: always returns safe values (bad or missing ones fall back to the defaults)
 const cleanSettings = (s) => ({
   targetNaps: Math.min(8, Math.max(1, Math.round(+(s && s.targetNaps)) || 4)),
@@ -21,8 +23,9 @@ const cleanSettings = (s) => ({
 
 const Backup = (() => {
   const FORMAT = 'nap-log-export',
-    VERSION = 2; // bump VERSION only when the file layout changes; keep reading old ones
-  // version history: 1 = entries, settings, extraNaps, prefs; 2 (v3.30) adds `unusual`, the days marked unusual
+    VERSION = 3; // bump VERSION only when the file layout changes; keep reading old ones
+  // version history: 1 = entries, settings, extraNaps, prefs; 2 (v3.30) adds `unusual`, the days marked unusual;
+  // 3 (v3.35) adds `rating` to nights (1 bad, 2 okay, 3 good)
   const DAY = 864e5,
     MAXBYTES = 5e6,
     MAXENTRIES = 50000,
@@ -59,6 +62,7 @@ const Backup = (() => {
       if (n != null) o.pred.n = n;
       if (v != null) o.pred.v = v;
     }
+    if (nightRating(e)) o.rating = e.rating; // a broken rating is dropped, the night is kept
     return o;
   };
 
@@ -274,4 +278,4 @@ const Backup = (() => {
   };
 })();
 
-if (typeof module !== 'undefined') module.exports = { isValidEntry, cleanSettings, Backup };
+if (typeof module !== 'undefined') module.exports = { isValidEntry, nightRating, cleanSettings, Backup };

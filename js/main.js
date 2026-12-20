@@ -6,6 +6,7 @@ const ACTIONS = {
   edit: (d) => openEdit(d.id),
   add: (d) => openAdd(d.type, d.day ? +d.day : undefined),
   'log-wake': () => logWake(),
+  'rate-night': (d) => rateNight(d.id, +d.r),
   'extra-more': () => setExtraNaps(extraNapsToday() + 1),
   'extra-less': () => setExtraNaps(extraNapsToday() - 1),
   start: (d) => startSleep(d.type),

@@ -11,6 +11,11 @@ const withPrediction = (e, old) => {
 function startSleep(type) {
   saveEntry(withPrediction({ id: newId(), type, start: Date.now(), end: null }));
 }
+// the night's rating, tapped on Today the morning after (1 bad, 2 okay, 3 good), synced with the night
+function rateNight(id, r) {
+  const e = findEntry(id);
+  if (e && e.type === 'night' && [1, 2, 3].includes(r)) saveEntry({ ...e, rating: r });
+}
 function endSleep(id) {
   const e = entries.find((x) => x.id === id);
   if (e) saveEntry({ ...e, end: Date.now() });

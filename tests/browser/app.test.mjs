@@ -333,12 +333,13 @@ test('shared History loads older months; Statistics draws its charts', async () 
   assert.match(await p.text('#day'), /Wednesday 14 October/);
 
   await p.page.click('#t-stats');
-  assert.equal(await p.page.locator('#stats .chart').count(), 7);
+  assert.equal(await p.page.locator('#stats .chart').count(), 8);
   assert.deepEqual(await p.page.locator('#stats .chart h2').allInnerTexts(), [
     'When your baby falls asleep',
     'When your baby wakes up',
     'How long naps last',
     'Night sleep',
+    'Night rating',
     'Night sleep by bedtime',
     "Your baby's day",
     'How far off the plan was',
@@ -1192,5 +1193,50 @@ test('SETUP.md level 2: a copy with its own Firebase project shares between two 
   await a.page.getByRole('button', { name: 'Start nap' }).click();
   await until(async () => (await b.text('#nowbtns')) === 'End nap', { what: 'B sees the nap' });
   assert.equal(fs.entries(FAMILY).length, 1);
+  await done();
+});
+
+test('night rating: asked on Today the morning after, saved on the night, shown in Statistics (v3.35)', async () => {
+  const p = await phone({ now: at(D0, 0, 7, 0), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
+  const rate = p.page.locator('#rate');
+  assert.equal(await rate.isVisible(), true);
+  assert.equal(await rate.locator('.rq').innerText(), 'How was the night?');
+  await rate.getByRole('button', { name: 'Good' }).click();
+  await until(async () => !(await rate.isVisible()));
+  const nights = (await p.storage('entries')).filter((e) => e.type === 'night' && e.end);
+  assert.equal(nights.sort((a, b) => b.end - a.end)[0].rating, 3);
+  // Statistics: one rated night, Good
+  await p.page.click('#t-stats');
+  const c = p.page.locator('#stats .chart[data-k=rating]');
+  assert.equal(await c.locator('h2').innerText(), 'Night rating');
+  const vals = await c.locator('svg text.bv').evaluateAll((ts) => ts.map((t) => t.textContent));
+  assert.deepEqual(vals, ['0 · 0%', '0 · 0%', '1 · 100%']);
+  await done();
+});
+
+test('night rating: not asked after noon or while unrated nights are old; changed in the edit box (v3.35)', async () => {
+  const p = await phone({ now: at(D0, 0, 12, 30), storage: { entries: madeUpHistory(D0, 10), settings: S3 } });
+  assert.equal(await p.page.locator('#rate').isVisible(), false, 'not after noon');
+  // the wake-up row on Today opens last night: rate it Bad there, then clear it again
+  const night = (await p.storage('entries'))
+    .filter((e) => e.type === 'night' && e.end)
+    .sort((a, b) => b.end - a.end)[0];
+  await p.page.evaluate((id) => openEdit(id), night.id);
+  const box = p.page.locator('#erate');
+  assert.equal(await box.isVisible(), true);
+  await box.getByRole('button', { name: 'Bad' }).click();
+  assert.equal(await box.locator('button.on').innerText(), 'Bad');
+  await p.page.click('#esave');
+  await until(async () => (await p.storage('entries')).find((e) => e.id === night.id).rating === 1);
+  await p.page.evaluate((id) => openEdit(id), night.id);
+  assert.equal(await box.locator('button.on').innerText(), 'Bad');
+  await box.getByRole('button', { name: 'Bad' }).click(); // tap again: no rating
+  assert.equal(await box.locator('button.on').count(), 0);
+  await p.page.click('#esave');
+  await until(async () => !('rating' in (await p.storage('entries')).find((e) => e.id === night.id)));
+  // a nap has no rating row
+  const nap1 = (await p.storage('entries')).find((e) => e.type === 'nap');
+  await p.page.evaluate((id) => openEdit(id), nap1.id);
+  assert.equal(await box.isVisible(), false);
   await done();
 });
