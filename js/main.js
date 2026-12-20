@@ -4,6 +4,12 @@
 // tapAction() in core.js); this one listener runs the matching action. Numbers arrive as text in data-*, so they are converted here.
 const ACTIONS = {
   edit: (d) => openEdit(d.id),
+  'entry-log': () => openEntryLog(),
+  'log-close': () => $('#ldlg').close(),
+  'log-edit': (d) => {
+    if ($('#ldlg').open) $('#ldlg').close();
+    openEdit(d.id);
+  },
   add: (d) => openAdd(d.type, d.day ? +d.day : undefined),
   'log-wake': () => logWake(),
   'rate-night': (d) => rateNight(d.id, +d.r),

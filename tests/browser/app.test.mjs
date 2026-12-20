@@ -1253,9 +1253,9 @@ test('History: every night of the day is listed; a short one (mis-tap) can be de
   const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
   await p.page.click('#t-hist');
   await p.page.locator('#cal button', { hasText: /^13$/ }).click();
-  const rows = p.page.locator('#day .tl');
+  const rows = p.page.locator('#day .tl').first(); // the day view (All entries is the second list)
   assert.match(await rows.innerText(), /Bedtime\s+18:45/);
-  const shorts = p.page.locator('#day .tl > *', { hasText: 'Short night' });
+  const shorts = rows.locator(':scope > *', { hasText: 'Short night' });
   assert.equal(await shorts.count(), 2);
   const first = await shorts.first().innerText();
   assert.ok(first.includes('18:30–20:50') && first.includes('not counted, under 4 hours'), first);
@@ -1283,5 +1283,59 @@ test('Wake up on a night under 7 hours asks first; a normal morning does not (v3
   await q.page.getByRole('button', { name: 'Wake up' }).click();
   assert.equal(q.dialogs.length, 0);
   assert.equal((await q.storage('entries')).find((e) => e.id === 'tonight').end, at(D0, 0, 6, 10));
+  await done();
+});
+
+test('All entries under a History day, the Entry log in Settings, and switching an entry between nap and night (v3.38)', async () => {
+  const id = (t) => t.toString(36) + 'zz99';
+  const E = madeUpHistory(D0, 10).filter((e) => !(e.type === 'night' && e.start >= at(D0, -1, 12, 0)));
+  E.push(
+    {
+      id: id(at(D0, -1, 18, 35)),
+      type: 'night',
+      start: at(D0, -1, 18, 30),
+      end: at(D0, -1, 20, 50),
+      upd: at(D0, -1, 20, 50),
+    },
+    {
+      id: id(at(D0, -1, 20, 52)),
+      type: 'night',
+      start: at(D0, -1, 18, 45),
+      end: at(D0, 0, 6, 5),
+      upd: at(D0, 0, 6, 5),
+    },
+  );
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
+  // History: the day's entries in the order they were made, with created / changed times
+  await p.page.click('#t-hist');
+  await p.page.locator('#cal button', { hasText: /^13$/ }).click();
+  assert.match(await p.text('#day .allh'), /All entries/);
+  const all = p.page.locator('#day .tl').nth(1).locator(':scope > *');
+  const texts = await all.allInnerTexts();
+  const nights = texts.filter((t) => t.startsWith('Night'));
+  assert.equal(nights.length, 2);
+  assert.ok(nights[0].includes('18:30–20:50') && nights[0].includes('short, not counted'), nights[0]);
+  assert.ok(nights[0].includes('created 18:35:00') && nights[0].includes('changed 20:50:00'), nights[0]);
+  assert.ok(nights[1].includes('18:45–06:05') && nights[1].includes('changed 14 Oct 06:05:00'), nights[1]);
+  // Settings > Entry log: last changed first, grouped by the day of the change
+  await p.page.click('#cog');
+  await p.page.getByRole('button', { name: 'Entry log' }).click();
+  assert.equal(await p.page.locator('#ldlg').isVisible(), true);
+  assert.equal(await p.page.locator('#sdlg').isVisible(), false);
+  const first = await p.page.locator('#lbody .tl').first().locator(':scope > *').first().innerText();
+  assert.ok(first.startsWith('Night') && first.includes('13 Oct 18:45–06:05'), first);
+  // tap the short night: the edit box opens; switch it to a nap and save
+  await p.page.locator('#lbody .tl > *', { hasText: '18:30–20:50' }).click();
+  assert.equal(await p.page.locator('#ldlg').isVisible(), false);
+  assert.equal(await p.text('#dt'), 'Night sleep · 10-13');
+  assert.equal(await p.page.locator('#etype button.on').innerText(), 'Night');
+  await p.page.locator('#etype').getByRole('button', { name: 'Nap' }).click();
+  assert.equal(await p.text('#dt'), 'Nap · 10-13');
+  assert.equal(await p.text('#esl'), 'Start');
+  assert.equal(await p.page.locator('#erate').isVisible(), false);
+  await p.page.click('#esave');
+  const saved = (await p.storage('entries')).find((e) => e.id === id(at(D0, -1, 18, 35)));
+  assert.equal(saved.type, 'nap');
+  assert.equal(saved.upd, at(D0, 0, 12, 0), 'the change is stamped');
   await done();
 });

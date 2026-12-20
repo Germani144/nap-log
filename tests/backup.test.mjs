@@ -343,7 +343,7 @@ test('format 3: night ratings are exported and imported; broken ones dropped; fo
     NOW,
     '3.35',
   );
-  assert.equal(x.version, 3);
+  assert.equal(x.version, VERSION);
   assert.deepEqual(
     x.entries.map((e) => [e.id, e.rating]),
     [
@@ -357,4 +357,15 @@ test('format 3: night ratings are exported and imported; broken ones dropped; fo
   const old = imp({ ...x, version: 2, entries: [{ ...n('c'), rating: undefined }] });
   assert.ok(old.ok, old.error);
   assert.equal('rating' in old.data.entries[0], false);
+});
+
+test('format 4: when an entry was last changed (upd) is exported and imported (v3.38)', () => {
+  const e = { id: 'x1', type: 'nap', start: NOW - 864e5, end: NOW - 864e5 + 36e5, upd: NOW - 864e5 + 37e5 };
+  const x = makeExport({ entries: [e, { ...e, id: 'x2', upd: 'junk' }] }, NOW, '3.38');
+  assert.equal(x.version, 4);
+  assert.equal(x.entries.find((y) => y.id === 'x1').upd, e.upd);
+  assert.equal('upd' in x.entries.find((y) => y.id === 'x2'), false);
+  const r = imp(x);
+  assert.ok(r.ok, r.error);
+  assert.equal(r.data.entries.find((y) => y.id === 'x1').upd, e.upd);
 });

@@ -187,6 +187,25 @@ function configAppliesHere(appAddress, origin) {
 }
 
 // ---------- updates ----------
+// ---------- entry log (v3.38) ----------
+// When an entry was created: its id starts with the creation time in base 36 (newId in state.js). null for an id that
+// does not (made by hand, or by a test) or gives an impossible time.
+function createdAt(e, nowMs) {
+  const m = /^([0-9a-z]{8})/.exec((e && e.id) || '');
+  if (!m) return null;
+  const t = parseInt(m[1], 36);
+  return t >= Date.UTC(2020, 0, 1) && t <= nowMs + 864e5 ? t : null;
+}
+// When it was last changed: `upd`, saved with every change since v3.38; before that, when it was created.
+const changedAt = (e, nowMs) => (Number.isFinite(e.upd) ? e.upd : createdAt(e, nowMs));
+// The Entry log in Settings: the naps and nights that started in the last `days` days, last changed first (then the
+// latest start first).
+function entryLog(list, nowMs, days = 14) {
+  return list
+    .filter((e) => e.start >= nowMs - days * 864e5)
+    .sort((a, b) => (changedAt(b, nowMs) || 0) - (changedAt(a, nowMs) || 0) || b.start - a.start);
+}
+
 // The version the server's sw.js carries in its cache name (kept equal to VER), or null. Older versions read it with the
 // same regex, so the cache-name line in sw.js keeps exactly this shape.
 const versionInSw = (swText) => (/C=P\+'v([\d.]+)'/.exec(swText) || [])[1] || null;
@@ -209,4 +228,7 @@ if (typeof module !== 'undefined')
     deviceName,
     configAppliesHere,
     versionInSw,
+    createdAt,
+    changedAt,
+    entryLog,
   };

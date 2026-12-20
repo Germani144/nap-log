@@ -7,6 +7,7 @@ const showSyncStatus = (t, local) => {
   e.innerHTML = '<i></i>' + t;
 };
 function saveEntry(e) {
+  e = { ...e, upd: Date.now() }; // when it was last changed (the Entry log, v3.38)
   if (db) {
     familyRef().collection('entries').doc(e.id).set(e);
     // outside the live 14-day window the listener will not bring it back, so keep a local copy

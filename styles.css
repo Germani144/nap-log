@@ -1135,3 +1135,27 @@ button.x.wide {
 #erate {
   margin-top: 16px;
 }
+
+/* raw entries (v3.38): All entries under a History day, the Entry log, the type switch in the edit box */
+.allh {
+  margin: 26px 0 4px;
+}
+.allh .mu {
+  font-weight: 500;
+  font-size: 15px;
+}
+.stamp {
+  color: var(--mute);
+  font-size: 13px;
+}
+.warn {
+  color: var(--lamp);
+}
+.loghd {
+  color: var(--mute);
+  font-weight: 700;
+  margin-top: 14px;
+}
+#etype {
+  margin: 4px 0 14px;
+}
