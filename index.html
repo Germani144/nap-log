@@ -153,8 +153,10 @@
               skipped, and a suggestion needs at least one day of data (otherwise it says "no data yet"). Days marked as
               unusual in History (sick, travelling) are skipped too, and left out of the Statistics lines. A night that
               lasted less than 4 hours (a Wake up tapped by mistake) is not counted as a night or a morning anywhere;
-              History shows it as a "Short night" you can tap and delete. Wake up on a night shorter than 7 hours asks
-              first.
+              History lists it under "Other entries", where you can tap and delete it. Wake up on a night shorter than 7
+              hours asks first. Entries that look like a mistake (a night under 4 hours, a nap under 5 minutes or over 4
+              hours, two entries that overlap) get an amber line under Today's plan, an amber dot in the History
+              calendar and the reason on their row. Fix or delete them, or tap "Looks right" in the edit box.
             </p>
             <h3>Nap suggestions</h3>
             <p>
@@ -410,6 +412,10 @@
             maxlength="5"
           />
         </div>
+      </div>
+      <div id="ewarn" hidden>
+        <span class="warn" id="ewhy"></span>
+        <button type="button" class="x" data-act="looks-right">Looks right</button>
       </div>
       <div id="erate" hidden>
         <label>How was the night?</label>

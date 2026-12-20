@@ -41,7 +41,20 @@ document.querySelectorAll('#etype button').forEach((b) =>
     editTitle();
   }),
 );
+// a likely mistake (v3.41): why, and "Looks right" to resolve it (ok: true, not flagged again until it is edited)
+const showEditWarning = () => {
+  const e = editing && editing.id && findEntry(editing.id),
+    why = e && suspectEntries(allEntries(), Date.now())[e.id];
+  $('#ewarn').hidden = !why;
+  $('#ewhy').textContent = why ? '⚠ ' + why : '';
+};
+function resolveEditing() {
+  const e = editing && editing.id && findEntry(editing.id);
+  if (e) saveEntry({ ...e, ok: true });
+  $('#dlg').close();
+}
 function showEditDialog() {
+  showEditWarning();
   setEditLabels(editing && editing.type);
   showEditRating();
   showEditType();
@@ -115,6 +128,7 @@ $('#esave').addEventListener('click', () => {
   const e = { ...(old || {}), id: editing.id || newId(), type: editing.type, start: st, end: en };
   delete e.rating;
   if (editing.type === 'night' && editing.rating) e.rating = editing.rating;
+  if (old && (old.type !== e.type || old.start !== e.start || old.end !== e.end)) delete e.ok; // changed: check it again
   saveEntry(withPrediction(e, old && old.type === e.type ? old : null)); // a new type gets its own saved prediction
   $('#dlg').close();
 });

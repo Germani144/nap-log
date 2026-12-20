@@ -477,7 +477,7 @@ function render() {
   renderRatePrompt();
   $('#plantitle').textContent = planTitle;
   $('#plan').innerHTML = rowsHtml;
-  $('#planfoot').innerHTML = `<div class="foot">${footHtml}</div>`;
+  $('#planfoot').innerHTML = reviewLine() + `<div class="foot">${footHtml}</div>`;
   drawAwakeSpan();
   $('#addnap').hidden = !showAddRow;
   // ＋/− change today's naps by one: added naps are taken back first, then planned naps can be taken out
@@ -514,4 +514,20 @@ function renderRatePrompt() {
     `<div class="rq">How was the night?</div>` +
     `<div class="rs">${duration((n.end - n.start) / 6e4)} · ${clockTime(minuteOfDay(n.start))}–${clockTime(minuteOfDay(n.end))}</div>` +
     `<div class="rbtns">${b(1, 'Bad')}${b(2, 'Okay')}${b(3, 'Good')}</div>`;
+}
+
+// Likely mistakes yesterday or today (v3.41, suspectEntries in js/core.js): one amber line under the plan, tapping it
+// opens that day in History, where the rows say what looks wrong. It goes away once they are fixed, deleted or resolved
+// ("Looks right" in the edit box).
+function reviewLine() {
+  const now = Date.now(),
+    from = addDays(startOfDay(now), -1),
+    all = allEntries(),
+    sus = suspectEntries(all, now),
+    hits = all.filter((e) => sus[e.id] && e.start >= from).sort((a, b) => a.start - b.start);
+  if (!hits.length) return '';
+  const day = startOfDay(hits[0].start),
+    when = day === startOfDay(now) ? 'today' : 'yesterday',
+    n = hits.length;
+  return `<button class="lnk review"${tapAction('review', { day })}>⚠ ${n} ${n === 1 ? 'entry' : 'entries'} ${when} ${n === 1 ? 'looks' : 'look'} like a mistake · review</button>`;
 }

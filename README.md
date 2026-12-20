@@ -147,8 +147,16 @@ The full explanation is in the app under **How the plan works**. In short:
   as a **Short night** row ("not counted, under 4 hours") that can be tapped and deleted (before, only one night per day
   was shown, so the others could not be reached). And **Wake up** on a night shorter than 7 hours asks first ("The
   night has only lasted 2h 20m. End it now?", `ASK_BEFORE_ENDING_NIGHT` in `entries.js`).
-- **Raw entries** (v3.38), to fix mis-taps by hand: **All entries** under each History day lists every nap and night that
-  started that day in the order they were made, and **Entry log** in Settings lists every entry of the last 14 days, last
+- **Likely mistakes** (v3.41, `suspectEntries` in `js/core.js`): a night under 4 hours, a nap under 5 minutes or over
+  4 hours, and any two entries that overlap in time (both flagged; a running one lasts until now). Checked on 538 of her
+  entries: only the mis-taps of 20 Dec were flagged. They show without opening anything: an amber line under Today's
+  plan ("⚠ 2 entries yesterday look like a mistake · review", for yesterday and today, `reviewLine` in `today.js`) that
+  opens that day in History; an amber dot on the day in the History calendar; the reason in amber on the entry's row. To
+  resolve one: fix or delete it, or tap **Looks right** in its edit box (`ok: true`, synced and exported; dropped again
+  when its times or type are changed). History's "All entries" list (v3.38-3.40) became **Other entries**: only the
+  nights of a day that are not its bedtime, shown only when there are any.
+- **Raw entries** (v3.38), to fix mis-taps by hand: **Other entries** under a History day (since v3.41; "All entries" before) lists the nights that are not the
+  day's bedtime, and **Entry log** in Settings lists every entry of the last 14 days, last
   changed first, grouped by the day of the change (`openEntryLog`, `entryRow` in `history.js`; `entryLog` in
   `js/core.js`). Each row shows the type, start and end, length, "short, not counted" for a night under 4 hours, and when
   it was **created** (from its id, which starts with the creation time in base 36: `createdAt`) and last **changed**
@@ -307,10 +315,10 @@ other: Merge adds it, Replace keeps only what is in it. It is built in the brows
 **never contains the family code** or any other secret. Layout:
 
 ```
-{format: 'nap-log-export', version: 4, app: '3.38', exportedAt: ms,
+{format: 'nap-log-export', version: 5, app: '3.41', exportedAt: ms,
  settings: {targetNaps, bedtime}, extraNaps: {day, n} | null, prefs: {statsN, pushOff},
  unusual: ['YYYY-MM-DD', ...],            // version 2 (v3.30): the days marked unusual; version 1 files have none
- entries: [{id, type, start, end, pred?, rating?, upd?}, ...]}  // rating (version 3, v3.35): nights only, 1 bad, 2 okay, 3 good; upd (version 4, v3.38): last changed, ms
+ entries: [{id, type, start, end, pred?, rating?, upd?, ok?}, ...]}  // rating (version 3, v3.35): nights only, 1 bad, 2 okay, 3 good; upd (version 4, v3.38): last changed, ms; ok (version 5, v3.41): resolved with Looks right
 ```
 
 **Import data** checks the whole file first (`Backup.parseImport` in `backup.js`): the format name and version, every

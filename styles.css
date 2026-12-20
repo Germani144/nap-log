@@ -1160,6 +1160,32 @@ button.x.wide {
 .warn {
   color: var(--lamp);
 }
+/* likely mistakes (v3.41): the line under Today's plan, the amber dot on a History day, the line in the edit box */
+.review {
+  color: var(--lamp);
+  display: block;
+  margin: 14px auto 0;
+}
+.cal button.warn::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+}
+#ewarn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+#ewarn[hidden] {
+  display: none;
+}
 .loghd {
   color: var(--mute);
   font-weight: 700;

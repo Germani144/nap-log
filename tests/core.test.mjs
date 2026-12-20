@@ -261,3 +261,27 @@ test('createdAt, changedAt, entryLog: when an entry was made and changed; the lo
     'last changed first; no time: last; older than 14 days: left out',
   );
 });
+
+test('suspectEntries: short nights, very short or very long naps, overlaps; resolved ones are not flagged (v3.41)', () => {
+  const { suspectEntries } = createRequire(import.meta.url)('../js/core.js');
+  const T = (h, m) => new Date(2026, 11, 20, h, m).getTime(),
+    now = T(23, 0);
+  const E = [
+    { id: 'n1', type: 'nap', start: T(9, 0), end: T(10, 0) },
+    { id: 'n1b', type: 'nap', start: T(9, 30), end: T(10, 15) }, // overlaps n1
+    { id: 'tiny', type: 'nap', start: T(12, 0), end: T(12, 3) },
+    { id: 'long', type: 'nap', start: T(13, 0), end: T(17, 30) },
+    { id: 'mis', type: 'night', start: T(18, 30), end: T(20, 49) }, // under 4 h, and overlaps 'real'
+    { id: 'real', type: 'night', start: T(18, 45), end: null },
+    { id: 'okshort', type: 'night', start: T(1, 0), end: T(2, 0), ok: true },
+  ];
+  const s = suspectEntries(E, now);
+  assert.equal(s.n1, 'overlaps the nap 09:30–10:15');
+  assert.equal(s.n1b, 'overlaps the nap 09:00–10:00');
+  assert.equal(s.tiny, 'nap under 5 minutes');
+  assert.equal(s.long, 'nap over 4 hours');
+  assert.equal(s.mis, 'night under 4 hours, not counted');
+  assert.equal(s.real, 'overlaps the night 18:30–20:49');
+  assert.equal(s.okshort, undefined, 'resolved');
+  assert.deepEqual(suspectEntries([E[0]], now), {});
+});
