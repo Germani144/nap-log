@@ -140,6 +140,11 @@ The full explanation is in the app under **How the plan works**. In short:
   nap back** undoes it. On such a day no bridge nap is suggested; if bedtime can't be reached within the awake limit,
   the warning still says so. The day still counts as it happened in every average (a 2-nap day counts as 2 naps). The
   "−" link reads **− Remove extra nap** while added naps are left to take back first.
+- **How was the night?** (v3.35): once last night has ended, Today asks for a subjective rating, **Bad / Okay / Good**,
+  until one of you taps it or until noon (`renderRatePrompt` in `today.js`). It is saved on the night as `rating` (1, 2,
+  3; `nightRating` in `backup.js` treats anything else as unrated), synced like any change to the night, and can be set,
+  changed or cleared (tap the chosen one again) in the night's edit box from History. It does not change the plan; it
+  is collected to look for relations later (bedtime, day naps, awake windows against how the nights went).
 - A nap number with **no data** in the past 7 days is planned like a bridge nap: at most 45 min (or the last nap
   number's usual length), halfway between the previous nap and bedtime.
 - **Nap in progress** keeps the length the plan gave it a minute before it started (v3.32): the same number as its PLAN
@@ -230,6 +235,9 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
   colour-blind separation and contrast on the dark background. Each name in a legend is a button (v3.23): tapping it
   shows only that line (or that part of the day chart) with the axis fitted to it, the other names dimmed; tapping it
   again shows them all (`chartFocus` in `stats.js`, kept while the app is open).
+- **Night rating** (Statistics, v3.35): how many of the period's rated nights were Bad, Okay and Good, as three bars
+  with their count and share (`ratingCounts` in `plan.js`; a night counts on the day it started, unusual days are left
+  out). Not a per-day chart, so it has no touch crosshair.
 - **Night sleep by bedtime** (Statistics, v3.34): the period's nights grouped by half hour of bedtime, each with its
   average night length (a dot, faint with fewer than 3 nights), how many nights and the average wake-up after them
   (`nightByBedtime` in `plan.js`, unusual days left out). It shows whether earlier bedtimes buy longer nights: so far
@@ -282,10 +290,10 @@ other: Merge adds it, Replace keeps only what is in it. It is built in the brows
 **never contains the family code** or any other secret. Layout:
 
 ```
-{format: 'nap-log-export', version: 2, app: '3.30', exportedAt: ms,
+{format: 'nap-log-export', version: 3, app: '3.35', exportedAt: ms,
  settings: {targetNaps, bedtime}, extraNaps: {day, n} | null, prefs: {statsN, pushOff},
  unusual: ['YYYY-MM-DD', ...],            // version 2 (v3.30): the days marked unusual; version 1 files have none
- entries: [{id, type, start, end, pred?}, ...]}
+ entries: [{id, type, start, end, pred?, rating?}, ...]}  // rating (version 3, v3.35): nights only, 1 bad, 2 okay, 3 good
 ```
 
 **Import data** checks the whole file first (`Backup.parseImport` in `backup.js`): the format name and version, every

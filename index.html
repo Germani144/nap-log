@@ -90,6 +90,7 @@
       <div class="hero" id="hero"></div>
       <div class="next" id="nextev"></div>
       <div class="sub2" id="sub2"></div>
+      <div id="rate" hidden></div>
       <div class="nowbtns" id="nowbtns"></div>
 
       <section class="sec">
@@ -124,6 +125,13 @@
             <p>
               A 💤 is only drawn on a nap when the bar is long enough to hold it. A very short nap is shown as a dot
               with a smaller 💤.
+            </p>
+            <h3>How was the night?</h3>
+            <p>
+              The morning after, once the night has ended, Today asks how it went: Bad, Okay or Good, however you judge
+              it. It shows until one of you answers or until noon, and the answer is shared between both phones. To
+              change or clear it later, tap the night in History. It doesn't change the plan; Statistics shows how the
+              rated nights went, to compare with bedtimes and naps over time.
             </p>
             <h3>The night ring</h3>
             <p>
@@ -383,6 +391,14 @@
             placeholder="HH:MM"
             maxlength="5"
           />
+        </div>
+      </div>
+      <div id="erate" hidden>
+        <label>How was the night?</label>
+        <div class="rbtns">
+          <button type="button" class="alt" data-r="1">Bad</button
+          ><button type="button" class="alt" data-r="2">Okay</button
+          ><button type="button" class="alt" data-r="3">Good</button>
         </div>
       </div>
       <p>

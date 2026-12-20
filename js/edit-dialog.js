@@ -7,8 +7,20 @@ const setEditLabels = (type) => {
   $('#eel').textContent = type === 'night' ? 'Wake-up' : 'End';
 };
 // opens the edit box without focusing a time field, so the keyboard only appears when a time is tapped
+// a night's rating in the edit box: tap one of Bad / Okay / Good, tap it again to clear it
+const showEditRating = () => {
+  $('#erate').hidden = !(editing && editing.type === 'night');
+  document.querySelectorAll('#erate button').forEach((b) => b.classList.toggle('on', +b.dataset.r === editing.rating));
+};
+document.querySelectorAll('#erate button').forEach((b) =>
+  b.addEventListener('click', () => {
+    editing.rating = editing.rating === +b.dataset.r ? null : +b.dataset.r;
+    showEditRating();
+  }),
+);
 function showEditDialog() {
   setEditLabels(editing && editing.type);
+  showEditRating();
   $('#dlg').showModal();
   const f = document.activeElement;
   if (f && f.matches('input')) f.blur();
@@ -16,7 +28,7 @@ function showEditDialog() {
 function openEdit(id) {
   const e = findEntry(id);
   if (!e) return;
-  editing = { id, type: e.type, day: startOfDay(e.start), wasOpen: !e.end };
+  editing = { id, type: e.type, day: startOfDay(e.start), wasOpen: !e.end, rating: nightRating(e) };
   $('#dt').textContent = (e.type === 'nap' ? 'Nap' : 'Night sleep') + ' · ' + isoDay(e.start).slice(5);
   $('#es').value = clockTime(minuteOfDay(e.start));
   $('#ee').value = e.end ? clockTime(minuteOfDay(e.end)) : '';
@@ -27,7 +39,7 @@ function openEdit(id) {
 function openAdd(type, day, title) {
   const t0 = !day || day === startOfDay(Date.now());
   day = day || startOfDay(Date.now());
-  editing = { id: null, type, day, wasOpen: t0 }; // only today's entry may stay open-ended (in progress)
+  editing = { id: null, type, day, wasOpen: t0, rating: null }; // only today's entry may stay open-ended (in progress)
   $('#dt').textContent =
     title ||
     (type === 'nap' ? (t0 ? 'Add extra nap' : 'Add nap') : 'Log bedtime') + (t0 ? '' : ' · ' + isoDay(day).slice(5));
@@ -76,7 +88,10 @@ $('#esave').addEventListener('click', () => {
     return alert('That time is still in the future. Log it once it has happened.');
   const old = editing.id && findEntry(editing.id);
   animateNextRender();
-  saveEntry(withPrediction({ ...(old || {}), id: editing.id || newId(), type: editing.type, start: st, end: en }, old));
+  const e = { ...(old || {}), id: editing.id || newId(), type: editing.type, start: st, end: en };
+  delete e.rating;
+  if (editing.type === 'night' && editing.rating) e.rating = editing.rating;
+  saveEntry(withPrediction(e, old));
   $('#dlg').close();
 });
 // Resume: the last nap or night is running again (its end removed), as if it had never ended

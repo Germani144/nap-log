@@ -13,6 +13,9 @@ const CHART_COLORS = {
   awake: '#c98500',
   naps: '#199e70',
   night: '#9085e9',
+  bad: '#e8837c',
+  okay: '#f2b950',
+  good: '#8fd6a7',
 };
 let statsDays = (() => {
     try {
@@ -317,6 +320,46 @@ function nightByBedtimeChart(days) {
   });
   return chartBox('bynight', title, sub, `<svg viewBox="0 0 ${W} ${H}" class="cs">${s}</svg>`);
 }
+// Night rating (v3.35): how many of the period's rated nights were bad, okay or good (unusual days left out), as three
+// bars with their count and share. Not per day, so not part of the touch crosshair.
+function ratingChart(days) {
+  const c = ratingCounts(allEntries(), days),
+    total = c[0] + c[1] + c[2],
+    title = 'Night rating';
+  if (!total)
+    return chartBox(
+      'rating',
+      title,
+      'How the nights went',
+      '<div class="mu nodata">No rated nights in this range yet. Rate a night on Today the morning after.</div>',
+    );
+  const W = 340,
+    T = 22,
+    B = 26,
+    H = 170,
+    bw = 72,
+    gap = (W - 3 * bw) / 4,
+    mx = Math.max(...c);
+  let s = `<line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" class="grid"/>`;
+  [
+    ['Bad', CHART_COLORS.bad],
+    ['Okay', CHART_COLORS.okay],
+    ['Good', CHART_COLORS.good],
+  ].forEach(([name, color], k) => {
+    const x = gap + k * (bw + gap),
+      h = ((H - T - B) * c[k]) / mx,
+      y = H - B - Math.max(h, 2);
+    s += `<rect x="${round1(x)}" y="${round1(y)}" width="${bw}" height="${round1(Math.max(h, 2))}" rx="6" fill="${color}"/>`;
+    s += `<text x="${round1(x + bw / 2)}" y="${round1(y - 6)}" class="bv" text-anchor="middle">${c[k]} · ${Math.round((100 * c[k]) / total)}%</text>`;
+    s += `<text x="${round1(x + bw / 2)}" y="${H - 8}" class="bn" text-anchor="middle">${name}</text>`;
+  });
+  return chartBox(
+    'rating',
+    title,
+    `How the ${total} rated ${total === 1 ? 'night' : 'nights'} in this period went`,
+    `<svg viewBox="0 0 ${W} ${H}" class="cs">${s}</svg>`,
+  );
+}
 function renderStats() {
   if (currentTab !== 'stats') return;
   // unusual days (marked in History): kept in the day bars, left out of the lines and their averages
@@ -377,6 +420,7 @@ function renderStats() {
     (v) => duration(v),
     60,
   );
+  h += ratingChart(days);
   h += nightByBedtimeChart(days);
   h += barChart('day', "Your baby's day", 'Awake, napping and night sleep, per day (complete days only)', barDays, [
     { name: 'Night sleep', color: CHART_COLORS.night, vals: barDays.map((d) => d.night) },
