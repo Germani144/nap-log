@@ -1159,3 +1159,10 @@ button.x.wide {
 #etype {
   margin: 4px 0 14px;
 }
+
+.loghead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

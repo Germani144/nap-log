@@ -154,7 +154,9 @@ The full explanation is in the app under **How the plan works**. In short:
   it was **created** (from its id, which starts with the creation time in base 36: `createdAt`) and last **changed**
   (`upd`, stamped by `saveEntry` on every save since v3.38; older entries show only created). Tapping a row opens the edit
   box, which now has a **Nap / Night** switch at the top: an entry logged as the wrong type can be switched (it gets a
-  fresh saved prediction for its new type; the rating row is for nights only).
+  fresh saved prediction for its new type; the rating row is for nights only). Since v3.39 an entry opened from the Entry log goes back to
+  the log when the edit box closes (Save, Cancel, Delete), and the log redraws on every change while it is open; it has
+  a Close button at the top and at the bottom.
 - **How was the night?** (v3.35): once last night has ended, Today asks for a subjective rating, **Bad / Okay / Good**,
   until one of you taps it or until noon (`renderRatePrompt` in `today.js`). It is saved on the night as `rating` (1, 2,
   3; `nightRating` in `backup.js` treats anything else as unrated), synced like any change to the night, and can be set,
