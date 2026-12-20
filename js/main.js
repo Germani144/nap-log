@@ -7,7 +7,10 @@ const ACTIONS = {
   'entry-log': () => openEntryLog(),
   'log-close': () => $('#ldlg').close(),
   'log-edit': (d) => {
-    if ($('#ldlg').open) $('#ldlg').close();
+    if ($('#ldlg').open && findEntry(d.id)) {
+      backToLog = true; // Save or Cancel brings the log back
+      $('#ldlg').close();
+    }
     openEdit(d.id);
   },
   add: (d) => openAdd(d.type, d.day ? +d.day : undefined),

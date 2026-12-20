@@ -45,6 +45,7 @@ function pickDay(t) {
   renderHistory();
 }
 function renderHistory() {
+  if ($('#ldlg').open) fillEntryLog();
   if (currentTab !== 'hist') return;
   const y = shownMonth.getFullYear(),
     m = shownMonth.getMonth(),
@@ -197,7 +198,20 @@ function entryRow(e, refDay, withDate) {
   );
 }
 // the Entry log: every nap and night of the last 14 days, last changed first, grouped by the day of that change
+// An entry opened from the log goes back to the log when the edit box closes (Save, Cancel, Delete, Resume), v3.39
+let backToLog = false;
+$('#dlg').addEventListener('close', () => {
+  if (!backToLog) return;
+  backToLog = false;
+  openEntryLog();
+});
 function openEntryLog() {
+  fillEntryLog();
+  $('#sdlg').close();
+  if (!$('#ldlg').open) $('#ldlg').showModal();
+}
+// its list; drawn again on every change while it is open (renderHistory), so a fix shows at once
+function fillEntryLog() {
   const now = Date.now(),
     list = entryLog(allEntries(), now);
   let h = '',
@@ -212,6 +226,4 @@ function openEntryLog() {
     h += entryRow(e, g, true);
   }
   $('#lbody').innerHTML = list.length ? h + '</div>' : '<div class="mu">Nothing logged in the last 14 days.</div>';
-  $('#sdlg').close();
-  $('#ldlg').showModal();
 }

@@ -1337,5 +1337,22 @@ test('All entries under a History day, the Entry log in Settings, and switching 
   const saved = (await p.storage('entries')).find((e) => e.id === id(at(D0, -1, 18, 35)));
   assert.equal(saved.type, 'nap');
   assert.equal(saved.upd, at(D0, 0, 12, 0), 'the change is stamped');
+  // v3.39: Save brings the log back, already showing the change; so does Cancel
+  await until(() => p.page.locator('#ldlg').isVisible()); // back in the log after Save
+  const fixed = await p.page.locator('#lbody .tl > *', { hasText: '18:30–20:50' }).innerText();
+  assert.ok(fixed.startsWith('Nap'), fixed);
+  await p.page.locator('#lbody .tl > *', { hasText: '18:45–06:05' }).click();
+  await p.page.click('#ecancel');
+  await until(() => p.page.locator('#ldlg').isVisible()); // back in the log after Cancel
+  // Close at the top and at the bottom
+  const closes = p.page.locator('#ldlg').getByRole('button', { name: 'Close' });
+  assert.equal(await closes.count(), 2);
+  await closes.first().click();
+  assert.equal(await p.page.locator('#ldlg').isVisible(), false);
+  // from History's All entries, the edit box goes back to History, not the log
+  await p.page.locator('#day .tl').nth(1).locator(':scope > *').first().click();
+  await p.page.click('#ecancel');
+  await p.page.waitForTimeout(200);
+  assert.equal(await p.page.locator('#ldlg').isVisible(), false);
   await done();
 });

@@ -351,7 +351,10 @@
     </dialog>
 
     <dialog id="ldlg" aria-labelledby="ldt">
-      <h2 id="ldt" tabindex="-1" autofocus>Entry log</h2>
+      <div class="loghead">
+        <h2 id="ldt" tabindex="-1" autofocus>Entry log</h2>
+        <button class="x" data-act="log-close">Close</button>
+      </div>
       <div class="mu">Every nap and night of the last 14 days, last changed first. Tap one to fix it.</div>
       <div id="lbody"></div>
       <div class="acts"><button class="x" data-act="log-close">Close</button></div>
