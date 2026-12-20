@@ -160,5 +160,58 @@ function renderHistory() {
   if (!isOdd && tl)
     h += `<div class="addrow"><button class="lnk"${tapAction('unusual', { day: d })}>Mark as unusual day (sick, travelling)</button></div>`;
   if (historyNote && d < today - 14 * DAY) h += `<div class="mu" style="margin-top:8px">${historyNote}</div>`;
+  // All entries (v3.38): every nap and night that started this day, in the order they were made, with when each was
+  // created and last changed; tap one to fix it (also its type)
+  const made = all
+    .filter((e) => startOfDay(e.start) === d)
+    .sort((a, b) => (createdAt(a, Date.now()) || a.start) - (createdAt(b, Date.now()) || b.start));
+  if (made.length)
+    h += `<h3 class="allh">All entries <span class="mu">· in the order they were made</span></h3><div class="tl">${made.map((e) => entryRow(e, d, false)).join('')}</div>`;
   $('#day').innerHTML = h;
+}
+
+// ---------- raw entries (v3.38): All entries under a History day, and the Entry log in Settings ----------
+// a time stamp: HH:MM:SS, with the date in front when it is not on `refDay`
+const stampTime = (t, refDay) =>
+  (startOfDay(t) === refDay ? '' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ') +
+  new Date(t).toTimeString().slice(0, 8);
+// one entry: its type, start-end (with the date when `withDate`), length, a flag for a short or ongoing one, and when
+// it was created and last changed. Tapping it opens the edit box.
+function entryRow(e, refDay, withDate) {
+  const now = Date.now(),
+    made = createdAt(e, now),
+    upd = Number.isFinite(e.upd) ? e.upd : null,
+    date = withDate ? new Date(e.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' : '',
+    times = `${date}${clockTime(minuteOfDay(e.start))}${e.end ? '–' + clockTime(minuteOfDay(e.end)) : ''}`,
+    len = e.end ? duration((e.end - e.start) / 6e4) : 'ongoing',
+    flag = e.type === 'night' && e.end && !isNight(e) ? ' · <span class="warn">short, not counted</span>' : '',
+    meta = [made && 'created ' + stampTime(made, refDay), upd && 'changed ' + stampTime(upd, refDay)]
+      .filter(Boolean)
+      .join(' · ');
+  return planRow(
+    e.type === 'nap' ? ROW_ICONS.check : ROW_ICONS.moon,
+    '',
+    e.type === 'nap' ? 'Nap' : 'Night',
+    `<b>${times}</b> &nbsp;${len}${flag}${meta ? `<br><span class="stamp">${meta}</span>` : ''}`,
+    tapAction('log-edit', { id: e.id }),
+  );
+}
+// the Entry log: every nap and night of the last 14 days, last changed first, grouped by the day of that change
+function openEntryLog() {
+  const now = Date.now(),
+    list = entryLog(allEntries(), now);
+  let h = '',
+    group = null;
+  for (const e of list) {
+    const t = changedAt(e, now) || e.start,
+      g = startOfDay(t);
+    if (g !== group) {
+      h += `${group == null ? '' : '</div>'}<div class="loghd">${new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</div><div class="tl">`;
+      group = g;
+    }
+    h += entryRow(e, g, true);
+  }
+  $('#lbody').innerHTML = list.length ? h + '</div>' : '<div class="mu">Nothing logged in the last 14 days.</div>';
+  $('#sdlg').close();
+  $('#ldlg').showModal();
 }

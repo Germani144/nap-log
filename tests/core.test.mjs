@@ -241,3 +241,23 @@ test('unusual days: a clean list, and the plan learns without them (but keeps to
   assert.equal(onUnusualDay(E[1], new Set(['2026-12-05'])), true);
   assert.equal(onUnusualDay(E[0], new Set(['2026-12-05'])), false);
 });
+
+test('createdAt, changedAt, entryLog: when an entry was made and changed; the log, last changed first (v3.38)', () => {
+  const { createdAt, changedAt, entryLog } = createRequire(import.meta.url)('../js/core.js');
+  const now = Date.UTC(2026, 11, 20, 20, 0),
+    id = (t) => t.toString(36) + 'ab12';
+  const a = { id: id(now - 3e6), type: 'nap', start: now - 4e6, end: now - 3e6 },
+    b = { id: id(now - 2e6), type: 'night', start: now - 2e6, end: null, upd: now - 1e6 },
+    c = { id: 'today1', type: 'nap', start: now - 5e6, end: now - 4.5e6 },
+    old = { id: id(now - 20 * 864e5), type: 'nap', start: now - 20 * 864e5, end: now - 20 * 864e5 + 3e6 };
+  assert.equal(createdAt(a, now), now - 3e6);
+  assert.equal(createdAt(c, now), null, 'an id that is not a time');
+  assert.equal(createdAt({ id: id(now + 9 * 864e5) }, now), null, 'a time in the future');
+  assert.equal(changedAt(a, now), now - 3e6, 'never changed: when it was made');
+  assert.equal(changedAt(b, now), now - 1e6);
+  assert.deepEqual(
+    entryLog([a, b, c, old], now).map((e) => e.id),
+    [b.id, a.id, 'today1'],
+    'last changed first; no time: last; older than 14 days: left out',
+  );
+});

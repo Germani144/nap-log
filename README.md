@@ -147,6 +147,14 @@ The full explanation is in the app under **How the plan works**. In short:
   as a **Short night** row ("not counted, under 4 hours") that can be tapped and deleted (before, only one night per day
   was shown, so the others could not be reached). And **Wake up** on a night shorter than 7 hours asks first ("The
   night has only lasted 2h 20m. End it now?", `ASK_BEFORE_ENDING_NIGHT` in `entries.js`).
+- **Raw entries** (v3.38), to fix mis-taps by hand: **All entries** under each History day lists every nap and night that
+  started that day in the order they were made, and **Entry log** in Settings lists every entry of the last 14 days, last
+  changed first, grouped by the day of the change (`openEntryLog`, `entryRow` in `history.js`; `entryLog` in
+  `js/core.js`). Each row shows the type, start and end, length, "short, not counted" for a night under 4 hours, and when
+  it was **created** (from its id, which starts with the creation time in base 36: `createdAt`) and last **changed**
+  (`upd`, stamped by `saveEntry` on every save since v3.38; older entries show only created). Tapping a row opens the edit
+  box, which now has a **Nap / Night** switch at the top: an entry logged as the wrong type can be switched (it gets a
+  fresh saved prediction for its new type; the rating row is for nights only).
 - **How was the night?** (v3.35): once last night has ended, Today asks for a subjective rating, **Bad / Okay / Good**,
   until one of you taps it or until noon (`renderRatePrompt` in `today.js`). It is saved on the night as `rating` (1, 2,
   3; `nightRating` in `backup.js` treats anything else as unrated), synced like any change to the night, and can be set,
@@ -297,10 +305,10 @@ other: Merge adds it, Replace keeps only what is in it. It is built in the brows
 **never contains the family code** or any other secret. Layout:
 
 ```
-{format: 'nap-log-export', version: 3, app: '3.35', exportedAt: ms,
+{format: 'nap-log-export', version: 4, app: '3.38', exportedAt: ms,
  settings: {targetNaps, bedtime}, extraNaps: {day, n} | null, prefs: {statsN, pushOff},
  unusual: ['YYYY-MM-DD', ...],            // version 2 (v3.30): the days marked unusual; version 1 files have none
- entries: [{id, type, start, end, pred?, rating?}, ...]}  // rating (version 3, v3.35): nights only, 1 bad, 2 okay, 3 good
+ entries: [{id, type, start, end, pred?, rating?, upd?}, ...]}  // rating (version 3, v3.35): nights only, 1 bad, 2 okay, 3 good; upd (version 4, v3.38): last changed, ms
 ```
 
 **Import data** checks the whole file first (`Backup.parseImport` in `backup.js`): the format name and version, every

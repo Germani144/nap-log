@@ -18,9 +18,33 @@ document.querySelectorAll('#erate button').forEach((b) =>
     showEditRating();
   }),
 );
+// Nap / Night (v3.38): an entry logged as the wrong type can be switched; the title, the field names and the rating row
+// follow, and Save stores the new type (with a fresh saved prediction for it)
+const editTitle = () => {
+  const t = $('#dt').textContent.replace(
+    /^(Nap|Night sleep)( · )/,
+    (m, a, b) => (editing.type === 'nap' ? 'Nap' : 'Night sleep') + b,
+  );
+  $('#dt').textContent = t;
+};
+const showEditType = () =>
+  document.querySelectorAll('#etype button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.t === editing.type);
+    b.setAttribute('aria-checked', String(b.dataset.t === editing.type));
+  });
+document.querySelectorAll('#etype button').forEach((b) =>
+  b.addEventListener('click', () => {
+    editing.type = b.dataset.t;
+    showEditType();
+    setEditLabels(editing.type);
+    showEditRating();
+    editTitle();
+  }),
+);
 function showEditDialog() {
   setEditLabels(editing && editing.type);
   showEditRating();
+  showEditType();
   $('#dlg').showModal();
   const f = document.activeElement;
   if (f && f.matches('input')) f.blur();
@@ -91,7 +115,7 @@ $('#esave').addEventListener('click', () => {
   const e = { ...(old || {}), id: editing.id || newId(), type: editing.type, start: st, end: en };
   delete e.rating;
   if (editing.type === 'night' && editing.rating) e.rating = editing.rating;
-  saveEntry(withPrediction(e, old));
+  saveEntry(withPrediction(e, old && old.type === e.type ? old : null)); // a new type gets its own saved prediction
   $('#dlg').close();
 });
 // Resume: the last nap or night is running again (its end removed), as if it had never ended

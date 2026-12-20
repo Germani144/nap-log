@@ -345,8 +345,16 @@
         <div class="mu" id="bkmsg" role="status"></div>
       </div>
       <div class="upd">
-        <button class="x" id="updbtn">Check for updates</button><span class="mu" id="updmsg"></span>
+        <button class="x" data-act="entry-log">Entry log</button><button class="x" id="updbtn">Check for updates</button
+        ><span class="mu" id="updmsg"></span>
       </div>
+    </dialog>
+
+    <dialog id="ldlg" aria-labelledby="ldt">
+      <h2 id="ldt" tabindex="-1" autofocus>Entry log</h2>
+      <div class="mu">Every nap and night of the last 14 days, last changed first. Tap one to fix it.</div>
+      <div id="lbody"></div>
+      <div class="acts"><button class="x" data-act="log-close">Close</button></div>
     </dialog>
 
     <dialog id="idlg" aria-labelledby="idt">
@@ -370,6 +378,9 @@
 
     <dialog id="dlg">
       <h2 id="dt" tabindex="-1" autofocus></h2>
+      <div class="seg" id="etype" role="radiogroup" aria-label="Type">
+        <button type="button" data-t="nap">Nap</button><button type="button" data-t="night">Night</button>
+      </div>
       <div class="grid">
         <div>
           <label for="es" id="esl">Start</label
