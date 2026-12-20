@@ -1356,3 +1356,15 @@ test('All entries under a History day, the Entry log in Settings, and switching 
   assert.equal(await p.page.locator('#ldlg').isVisible(), false);
   await done();
 });
+
+test('Settings: Export data on the left with its period on the right, Import data on the row below (v3.40)', async () => {
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: madeUpHistory(D0, 3), settings: S3 } });
+  await p.page.click('#cog');
+  const box = async (s) => p.page.locator(s).boundingBox();
+  const [exp, sel, imp, dlg] = [await box('#bkexp'), await box('#bkrange'), await box('#bkimp'), await box('#sdlg')];
+  assert.ok(exp.x < sel.x, 'Export left of the period');
+  assert.ok(Math.abs(exp.y + exp.height / 2 - (sel.y + sel.height / 2)) < 4, 'same row');
+  assert.ok(dlg.x + dlg.width - (sel.x + sel.width) < 40, 'period on the right edge');
+  assert.ok(imp.y > sel.y + sel.height - 2 && Math.abs(imp.x - exp.x) < 2, 'Import below, aligned with Export');
+  await done();
+});
