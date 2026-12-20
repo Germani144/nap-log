@@ -448,3 +448,24 @@ test("ratingCounts: the period's rated nights by bad / okay / good, unusual days
   assert.deepEqual(ratingCounts(E, days), [1, 1, 0]);
   assert.deepEqual(ratingCounts([], days), [0, 0, 0]);
 });
+
+test('a finished night shorter than 4 hours is a mis-tap, not a night (v3.36)', () => {
+  // a normal week: bed 19:00, up 06:00; then tonight: bed 18:30, Wake up tapped by mistake at 20:50, a night started
+  // and stopped twice, and the real night logged again from 18:45 (running)
+  const E = [];
+  for (let d = -7; d < 0; d++) E.push(night(d - 1, 19, 0, 6, 0), nap(d, 9, 0, 10, 0), nap(d, 13, 0, 14, 0));
+  E.push(night(-1, 19, 0, 6, 0), nap(0, 9, 0, 10, 0), nap(0, 13, 0, 14, 0));
+  E.push(
+    { id: 'mis1', type: 'night', start: at(0, 18, 30), end: at(0, 20, 50) },
+    { id: 'mis2', type: 'night', start: at(0, 20, 50), end: at(0, 20, 50) + 13e3 },
+    { id: 'mis3', type: 'night', start: at(0, 20, 50) + 15e3, end: at(0, 20, 50) + 16e3 },
+    { id: 'real', type: 'night', start: at(0, 18, 45), end: null },
+  );
+  const p = makePlan(E, at(0, 20, 55), { targetNaps: 2, bedtime: '19:00' });
+  assert.equal(clockTime(p.uw), '06:00', 'usual wake-up from real mornings only');
+  assert.equal(Math.round(p.avgN), 11 * 60 + 15, 'tonight: 18:45 to 06:00');
+  const { dailyStats } = createRequire(import.meta.url)('../plan.js');
+  const s = dailyStats(E, at(1, 0, 0), 1)[0];
+  assert.equal(clockTime(s.bed), '18:45', 'Statistics: the real bedtime');
+  assert.equal(s.wake, 6 * 60);
+});
