@@ -268,9 +268,18 @@ dialog h2 {
   width: auto;
   flex: 0 0 auto;
 }
-/* the date fields sit right under the period choice, before the Export / Import buttons, side by side */
-.bkdates {
+/* row 1: Export data on the left, its period on the right (v3.40); under them the date fields (Choose dates…), side by
+   side; then Import data on its own row, on the left */
+#bkexp {
+  order: -4;
+}
+.bk .brk {
   order: -1;
+  flex-basis: 100%;
+  height: 0;
+}
+.bkdates {
+  order: -2;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -279,8 +288,8 @@ dialog h2 {
   box-sizing: border-box;
 }
 .bk select {
-  order: -2;
-  margin-left: 10px;
+  order: -3;
+  margin: 0 10px 0 auto;
 }
 .bkdates[hidden] {
   display: none;
