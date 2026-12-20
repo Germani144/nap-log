@@ -143,7 +143,10 @@ The full explanation is in the app under **How the plan works**. In short:
 - **Mis-tapped nights** (v3.36): a finished night shorter than 4 hours (`MIN_NIGHT`, `isNight` in `plan.js`) is not a
   night anywhere in the plan or Statistics: not a morning wake-up, not a bedtime, not a night length. On 20 Dec a Wake
   up tapped by mistake at 20:49, plus two nights started and stopped, made her usual wake-up 10:56 and the expected
-  wake-up ~02:00. The entries stay in History, so they can still be deleted there.
+  wake-up ~02:00. Since v3.37 History lists every night that started on a day: the real one as Bedtime, each short one
+  as a **Short night** row ("not counted, under 4 hours") that can be tapped and deleted (before, only one night per day
+  was shown, so the others could not be reached). And **Wake up** on a night shorter than 7 hours asks first ("The
+  night has only lasted 2h 20m. End it now?", `ASK_BEFORE_ENDING_NIGHT` in `entries.js`).
 - **How was the night?** (v3.35): once last night has ended, Today asks for a subjective rating, **Bad / Okay / Good**,
   until one of you taps it or until noon (`renderRatePrompt` in `today.js`). It is saved on the night as `rating` (1, 2,
   3; `nightRating` in `backup.js` treats anything else as unrated), synced like any change to the night, and can be set,

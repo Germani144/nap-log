@@ -78,11 +78,15 @@ function renderHistory() {
   $('#cal').innerHTML =
     `<div class="calhead"><button class="x" aria-label="Previous month"${tapAction('month', { y, m: m - 1 })}>‹</button><b>${shownMonth.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b><button class="x" aria-label="Next month"${tapAction('month', { y, m: m + 1 })}>›</button></div><div class="cal">${c}</div><div class="leg">Each bar is that day's total nap time.${[...odd].some((x) => x.startsWith(y + '-' + String(m + 1).padStart(2, '0'))) ? ' Dashed: unusual day.' : ''} <button class="lnk" style="padding:0;margin:0 0 0 8px"${tapAction('month', { y: now.getFullYear(), m: now.getMonth() })}>Go to today</button></div>`;
 
-  // selected day: wake-up (night that ended this day), naps, bedtime (night that started this day)
+  // selected day: wake-up (night that ended this day), naps, bedtime (night that started this day). A finished night under
+  // 4 hours is a mis-tap the plan ignores (isNight in plan.js); since v3.37 it gets its own "Short night" row, so it can
+  // be tapped and deleted (before, only one night per day was shown and the others could not be reached).
   const d = selectedDay,
     ns = all.filter((e) => e.type === 'nap' && startOfDay(e.start) === d).sort((a, b) => a.start - b.start),
-    wk = all.find((e) => e.type === 'night' && e.end && startOfDay(e.end) === d),
-    bd = all.find((e) => e.type === 'night' && startOfDay(e.start) === d);
+    wk = all.find((e) => isNight(e) && e.end && startOfDay(e.end) === d),
+    nightsHere = all.filter((e) => e.type === 'night' && startOfDay(e.start) === d).sort((a, b) => a.start - b.start),
+    bd = nightsHere.find(isNight),
+    shortNights = nightsHere.filter((e) => e !== bd);
   let tl = '';
   if (wk)
     tl += planRow(
@@ -103,6 +107,16 @@ function renderHistory() {
           : `<b>${clockTime(minuteOfDay(e.start))}</b> &nbsp;ongoing`) +
           plannedFor(e, 'nap').line +
           notesLine([], plannedFor(e, 'nap').off),
+        tapAction('edit', { id: e.id }),
+      )),
+  );
+  shortNights.forEach(
+    (e) =>
+      (tl += planRow(
+        ROW_ICONS.moon,
+        '',
+        'Short night',
+        `<b>${clockTime(minuteOfDay(e.start))}–${clockTime(minuteOfDay(e.end))}</b> &nbsp;${duration((e.end - e.start) / 6e4)} · not counted, under 4 hours`,
         tapAction('edit', { id: e.id }),
       )),
   );

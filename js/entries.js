@@ -16,9 +16,20 @@ function rateNight(id, r) {
   const e = findEntry(id);
   if (e && e.type === 'night' && [1, 2, 3].includes(r)) saveEntry({ ...e, rating: r });
 }
+// Wake up on a night shorter than 7 hours asks first (v3.37): a tap by mistake in the evening ends the night, and the
+// plan then took the evening for a morning (20 Dec).
+const ASK_BEFORE_ENDING_NIGHT = 7 * 60;
 function endSleep(id) {
   const e = entries.find((x) => x.id === id);
-  if (e) saveEntry({ ...e, end: Date.now() });
+  if (!e) return;
+  const slept = (Date.now() - e.start) / 6e4;
+  if (
+    e.type === 'night' &&
+    slept < ASK_BEFORE_ENDING_NIGHT &&
+    !confirm(`The night has only lasted ${duration(slept)}. End it now?`)
+  )
+    return;
+  saveEntry({ ...e, end: Date.now() });
 }
 // Naps added to today's plan by hand ("＋ Add extra nap"), or taken out of it below 0 ("− One nap fewer today"):
 // shared through the family document, reset every day.
