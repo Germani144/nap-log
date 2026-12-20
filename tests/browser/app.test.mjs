@@ -1240,3 +1240,48 @@ test('night rating: not asked after noon or while unrated nights are old; change
   assert.equal(await box.isVisible(), false);
   await done();
 });
+
+test('History: every night of the day is listed; a short one (mis-tap) can be deleted (v3.37)', async () => {
+  // yesterday (13 Oct): bedtime 18:30, Wake up tapped by mistake at 20:50, two nights started and stopped, then the
+  // real night logged again from 18:45 until this morning
+  const E = madeUpHistory(D0, 10).filter((e) => !(e.type === 'night' && e.start >= at(D0, -1, 12, 0)));
+  E.push(
+    { id: 'mis1', type: 'night', start: at(D0, -1, 18, 30), end: at(D0, -1, 20, 50) },
+    { id: 'mis2', type: 'night', start: at(D0, -1, 20, 50), end: at(D0, -1, 20, 50) + 13e3 },
+    { id: 'real', type: 'night', start: at(D0, -1, 18, 45), end: at(D0, 0, 6, 5) },
+  );
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
+  await p.page.click('#t-hist');
+  await p.page.locator('#cal button', { hasText: /^13$/ }).click();
+  const rows = p.page.locator('#day .tl');
+  assert.match(await rows.innerText(), /Bedtime\s+18:45/);
+  const shorts = p.page.locator('#day .tl > *', { hasText: 'Short night' });
+  assert.equal(await shorts.count(), 2);
+  const first = await shorts.first().innerText();
+  assert.ok(first.includes('18:30–20:50') && first.includes('not counted, under 4 hours'), first);
+  await shorts.first().click();
+  assert.equal(await p.page.inputValue('#es'), '18:30');
+  await p.page.click('#edel');
+  assert.equal(
+    (await p.storage('entries')).some((e) => e.id === 'mis1'),
+    false,
+  );
+  assert.equal(await shorts.count(), 1);
+  await done();
+});
+
+test('Wake up on a night under 7 hours asks first; a normal morning does not (v3.37)', async () => {
+  const E = madeUpHistory(D0, 10, { noLastNight: true });
+  E.push({ id: 'tonight', type: 'night', start: at(D0, -1, 18, 30), end: null });
+  const p = await phone({ now: at(D0, -1, 20, 50), storage: { entries: E, settings: S3 } });
+  p.answers.push(false);
+  await p.page.getByRole('button', { name: 'Wake up' }).click();
+  assert.match(p.dialogs.at(-1).message, /The night has only lasted 2h.20m\. End it now\?/);
+  assert.equal((await p.storage('entries')).find((e) => e.id === 'tonight').end, null, 'cancelled: still asleep');
+  await done();
+  const q = await phone({ now: at(D0, 0, 6, 10), storage: { entries: E, settings: S3 } });
+  await q.page.getByRole('button', { name: 'Wake up' }).click();
+  assert.equal(q.dialogs.length, 0);
+  assert.equal((await q.storage('entries')).find((e) => e.id === 'tonight').end, at(D0, 0, 6, 10));
+  await done();
+});
