@@ -1241,7 +1241,7 @@ test('night rating: not asked after noon or while unrated nights are old; change
   await done();
 });
 
-test('History: every night of the day is listed; a short one (mis-tap) can be deleted (v3.37)', async () => {
+test('History: the other nights of a day are listed under Other entries, flagged, and can be deleted (v3.37, v3.41)', async () => {
   // yesterday (13 Oct): bedtime 18:30, Wake up tapped by mistake at 20:50, two nights started and stopped, then the
   // real night logged again from 18:45 until this morning
   const E = madeUpHistory(D0, 10).filter((e) => !(e.type === 'night' && e.start >= at(D0, -1, 12, 0)));
@@ -1253,12 +1253,14 @@ test('History: every night of the day is listed; a short one (mis-tap) can be de
   const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
   await p.page.click('#t-hist');
   await p.page.locator('#cal button', { hasText: /^13$/ }).click();
-  const rows = p.page.locator('#day .tl').first(); // the day view (All entries is the second list)
+  const rows = p.page.locator('#day .tl').first(); // the day view; Other entries is the second list
   assert.match(await rows.innerText(), /Bedtime\s+18:45/);
-  const shorts = rows.locator(':scope > *', { hasText: 'Short night' });
+  assert.match(await rows.innerText(), /⚠ overlaps the night 18:30–20:50/, 'the real night is flagged too');
+  assert.match(await p.text('#day .allh'), /Other entries/);
+  const shorts = p.page.locator('#day .tl').nth(1).locator(':scope > *');
   assert.equal(await shorts.count(), 2);
   const first = await shorts.first().innerText();
-  assert.ok(first.includes('18:30–20:50') && first.includes('not counted, under 4 hours'), first);
+  assert.ok(first.includes('18:30–20:50') && first.includes('⚠ night under 4 hours, not counted'), first);
   await shorts.first().click();
   assert.equal(await p.page.inputValue('#es'), '18:30');
   await p.page.click('#edel');
@@ -1306,17 +1308,14 @@ test('All entries under a History day, the Entry log in Settings, and switching 
     },
   );
   const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
-  // History: the day's entries in the order they were made, with created / changed times
+  // History: Other entries holds the night that is not the bedtime, with created / changed times
   await p.page.click('#t-hist');
   await p.page.locator('#cal button', { hasText: /^13$/ }).click();
-  assert.match(await p.text('#day .allh'), /All entries/);
-  const all = p.page.locator('#day .tl').nth(1).locator(':scope > *');
-  const texts = await all.allInnerTexts();
-  const nights = texts.filter((t) => t.startsWith('Night'));
-  assert.equal(nights.length, 2);
-  assert.ok(nights[0].includes('18:30–20:50') && nights[0].includes('short, not counted'), nights[0]);
-  assert.ok(nights[0].includes('created 18:35:00') && nights[0].includes('changed 20:50:00'), nights[0]);
-  assert.ok(nights[1].includes('18:45–06:05') && nights[1].includes('changed 14 Oct 06:05:00'), nights[1]);
+  assert.match(await p.text('#day .allh'), /Other entries/);
+  const other = await p.page.locator('#day .tl').nth(1).locator(':scope > *').allInnerTexts();
+  assert.equal(other.length, 1);
+  assert.ok(other[0].startsWith('Night') && other[0].includes('18:30–20:50'), other[0]);
+  assert.ok(other[0].includes('created 18:35:00') && other[0].includes('changed 20:50:00'), other[0]);
   // Settings > Entry log: last changed first, grouped by the day of the change
   await p.page.click('#cog');
   await p.page.getByRole('button', { name: 'Entry log' }).click();
@@ -1325,7 +1324,7 @@ test('All entries under a History day, the Entry log in Settings, and switching 
   const first = await p.page.locator('#lbody .tl').first().locator(':scope > *').first().innerText();
   assert.ok(first.startsWith('Night') && first.includes('13 Oct 18:45–06:05'), first);
   // tap the short night: the edit box opens; switch it to a nap and save
-  await p.page.locator('#lbody .tl > *', { hasText: '18:30–20:50' }).click();
+  await p.page.locator('#lbody .tl > *', { hasText: /13 Oct 18:30–20:50/ }).click();
   assert.equal(await p.page.locator('#ldlg').isVisible(), false);
   assert.equal(await p.text('#dt'), 'Night sleep · 10-13');
   assert.equal(await p.page.locator('#etype button.on').innerText(), 'Night');
@@ -1339,9 +1338,9 @@ test('All entries under a History day, the Entry log in Settings, and switching 
   assert.equal(saved.upd, at(D0, 0, 12, 0), 'the change is stamped');
   // v3.39: Save brings the log back, already showing the change; so does Cancel
   await until(() => p.page.locator('#ldlg').isVisible()); // back in the log after Save
-  const fixed = await p.page.locator('#lbody .tl > *', { hasText: '18:30–20:50' }).innerText();
+  const fixed = await p.page.locator('#lbody .tl > *', { hasText: /13 Oct 18:30–20:50/ }).innerText();
   assert.ok(fixed.startsWith('Nap'), fixed);
-  await p.page.locator('#lbody .tl > *', { hasText: '18:45–06:05' }).click();
+  await p.page.locator('#lbody .tl > *', { hasText: /13 Oct 18:45–06:05/ }).click();
   await p.page.click('#ecancel');
   await until(() => p.page.locator('#ldlg').isVisible()); // back in the log after Cancel
   // Close at the top and at the bottom
@@ -1349,8 +1348,8 @@ test('All entries under a History day, the Entry log in Settings, and switching 
   assert.equal(await closes.count(), 2);
   await closes.first().click();
   assert.equal(await p.page.locator('#ldlg').isVisible(), false);
-  // from History's All entries, the edit box goes back to History, not the log
-  await p.page.locator('#day .tl').nth(1).locator(':scope > *').first().click();
+  // from History, the edit box goes back to History, not the log
+  await p.page.locator('#day .tl').first().locator(':scope > *', { hasText: 'Bedtime' }).click();
   await p.page.click('#ecancel');
   await p.page.waitForTimeout(200);
   assert.equal(await p.page.locator('#ldlg').isVisible(), false);
@@ -1366,5 +1365,34 @@ test('Settings: Export data on the left with its period on the right, Import dat
   assert.ok(Math.abs(exp.y + exp.height / 2 - (sel.y + sel.height / 2)) < 4, 'same row');
   assert.ok(dlg.x + dlg.width - (sel.x + sel.width) < 40, 'period on the right edge');
   assert.ok(imp.y > sel.y + sel.height - 2 && Math.abs(imp.x - exp.x) < 2, 'Import below, aligned with Export');
+  await done();
+});
+
+test('likely mistakes: a line on Today, an amber dot in History, the reason on the row, resolved with Looks right (v3.41)', async () => {
+  const E = madeUpHistory(D0, 10);
+  const n1 = E.find((e) => e.type === 'nap' && e.start >= at(D0, -1, 0, 0));
+  E.push({ id: 'dup', type: 'nap', start: n1.start + 10 * 6e4, end: n1.end + 5 * 6e4 }); // logged twice by mistake
+  const p = await phone({ now: at(D0, 0, 12, 0), storage: { entries: E, settings: S3 } });
+  const line = p.page.locator('#planfoot .review');
+  assert.equal(await line.innerText(), '⚠ 2 entries yesterday look like a mistake · review');
+  await line.click();
+  assert.equal(await p.page.locator('#v-hist').isVisible(), true);
+  assert.match(await p.text('#day h2'), /Tuesday 13 October/);
+  assert.equal(await p.page.locator('#cal button.warn').count(), 1);
+  assert.match(await p.page.locator('#cal button.warn').innerText(), /^13/);
+  const naps = p.page.locator('#day .tl').first().locator(':scope > *', { hasText: '⚠ overlaps the nap' });
+  assert.equal(await naps.count(), 2);
+  assert.equal(await p.page.locator('#day .allh').count(), 0, 'no Other entries on this day');
+  // the real nap: Looks right resolves it; the duplicate stays flagged until it is deleted
+  await naps.first().click();
+  assert.match(await p.text('#ewhy'), /⚠ overlaps the nap/);
+  await p.page.getByRole('button', { name: 'Looks right' }).click();
+  assert.equal((await p.storage('entries')).find((e) => e.id === n1.id).ok, true);
+  assert.equal(await naps.count(), 1);
+  await naps.first().click();
+  await p.page.click('#edel');
+  assert.equal(await p.page.locator('#cal button.warn').count(), 0);
+  await p.page.click('#t-today');
+  assert.equal(await line.count(), 0, 'nothing left to review');
   await done();
 });

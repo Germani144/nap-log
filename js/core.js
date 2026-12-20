@@ -206,6 +206,33 @@ function entryLog(list, nowMs, days = 14) {
     .sort((a, b) => (changedAt(b, nowMs) || 0) - (changedAt(a, nowMs) || 0) || b.start - a.start);
 }
 
+// ---------- likely mistakes (v3.41) ----------
+// The entries that look like a mistake, each with why: {id: reason}. A night under 4 hours, a nap under 5 minutes or
+// over 4 hours, and any two entries that overlap in time (both are flagged; a running one lasts until now). An entry
+// resolved with "Looks right" (ok: true) is never flagged; fixing or deleting the other one clears an overlap.
+function suspectEntries(list, nowMs) {
+  const out = {},
+    end = (e) => (e.end == null ? nowMs : e.end),
+    hm = (t) => new Date(t).toTimeString().slice(0, 5),
+    name = (e) => `${e.type === 'nap' ? 'nap' : 'night'} ${hm(e.start)}${e.end ? '–' + hm(e.end) : ''}`,
+    flag = (e, why) => {
+      if (!e.ok && !out[e.id]) out[e.id] = why;
+    };
+  for (const e of list) {
+    const len = (end(e) - e.start) / 6e4;
+    if (e.type === 'night' && e.end != null && len < 240) flag(e, 'night under 4 hours, not counted');
+    if (e.type === 'nap' && e.end != null && len < 5) flag(e, 'nap under 5 minutes');
+    if (e.type === 'nap' && len > 240) flag(e, 'nap over 4 hours');
+  }
+  const s = [...list].sort((a, b) => a.start - b.start);
+  for (let i = 0; i < s.length; i++)
+    for (let j = i + 1; j < s.length && s[j].start < end(s[i]); j++) {
+      flag(s[i], 'overlaps the ' + name(s[j]));
+      flag(s[j], 'overlaps the ' + name(s[i]));
+    }
+  return out;
+}
+
 // The version the server's sw.js carries in its cache name (kept equal to VER), or null. Older versions read it with the
 // same regex, so the cache-name line in sw.js keeps exactly this shape.
 const versionInSw = (swText) => (/C=P\+'v([\d.]+)'/.exec(swText) || [])[1] || null;
@@ -231,4 +258,5 @@ if (typeof module !== 'undefined')
     createdAt,
     changedAt,
     entryLog,
+    suspectEntries,
   };

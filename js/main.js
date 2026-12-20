@@ -25,6 +25,11 @@ const ACTIONS = {
   'chart-focus': (d) => setChartFocus(d.k, +d.i),
   unusual: (d) => toggleUnusual(+d.day),
   'pick-day': (d) => pickDay(+d.day),
+  review: (d) => {
+    setTab('hist');
+    pickDay(+d.day);
+  },
+  'looks-right': () => resolveEditing(),
   month: (d) => showMonth(+d.y, +d.m),
 };
 document.addEventListener('click', (e) => {

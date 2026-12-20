@@ -23,9 +23,10 @@ const cleanSettings = (s) => ({
 
 const Backup = (() => {
   const FORMAT = 'nap-log-export',
-    VERSION = 4; // bump VERSION only when the file layout changes; keep reading old ones
+    VERSION = 5; // bump VERSION only when the file layout changes; keep reading old ones
   // version history: 1 = entries, settings, extraNaps, prefs; 2 (v3.30) adds `unusual`, the days marked unusual;
-  // 3 (v3.35) adds `rating` to nights (1 bad, 2 okay, 3 good); 4 (v3.38) adds `upd`, when an entry was last changed
+  // 3 (v3.35) adds `rating` to nights (1 bad, 2 okay, 3 good); 4 (v3.38) adds `upd`, when an entry was last changed;
+  // 5 (v3.41) adds `ok: true`, an entry resolved with "Looks right" (not flagged as a likely mistake)
   const DAY = 864e5,
     MAXBYTES = 5e6,
     MAXENTRIES = 50000,
@@ -64,6 +65,7 @@ const Backup = (() => {
     }
     if (nightRating(e)) o.rating = e.rating; // a broken rating is dropped, the night is kept
     if (Number.isFinite(e.upd) && e.upd >= EARLIEST) o.upd = e.upd; // when it was last changed (v3.38)
+    if (e.ok === true) o.ok = true; // resolved: "Looks right" (v3.41)
     return o;
   };
 
