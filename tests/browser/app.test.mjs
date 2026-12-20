@@ -1380,6 +1380,10 @@ test('likely mistakes: a line on Today, an amber dot in History, the reason on t
   assert.match(await p.text('#day h2'), /Tuesday 13 October/);
   assert.equal(await p.page.locator('#cal button.warn').count(), 1);
   assert.match(await p.page.locator('#cal button.warn').innerText(), /^13/);
+  const dot = await p.page
+    .locator('#cal button.warn')
+    .evaluate((b) => getComputedStyle(b, '::after').backgroundColor + ' on ' + getComputedStyle(b).backgroundColor);
+  assert.equal(dot, 'rgb(20, 22, 58) on rgb(255, 181, 71)', 'dark dot on the selected (amber) day');
   const naps = p.page.locator('#day .tl').first().locator(':scope > *', { hasText: '⚠ overlaps the nap' });
   assert.equal(await naps.count(), 2);
   assert.equal(await p.page.locator('#day .allh').count(), 0, 'no Other entries on this day');

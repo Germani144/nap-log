@@ -1176,6 +1176,9 @@ button.x.wide {
   border-radius: 50%;
   background: var(--lamp);
 }
+.cal button.sel.warn::after {
+  background: var(--ink); /* the selected day is amber itself */
+}
 #ewarn {
   display: flex;
   align-items: center;
