@@ -286,7 +286,7 @@ function chartLeave() {
   document.querySelectorAll('#stats .chart').forEach(hideChartDay);
 }
 // Night sleep by bedtime (v3.34): one row per half hour of bedtime, a dot at the average night length of the nights
-// that started then (faint with fewer than 3 nights), with how many nights and the usual wake-up. Not per day, so not
+// that started then (all drawn alike, however few nights: v3.43), with how many nights and the usual wake-up. Not per day, so not
 // part of the touch crosshair.
 function nightByBedtimeChart(days) {
   const g = nightByBedtime(days);
@@ -309,14 +309,13 @@ function nightByBedtimeChart(days) {
   for (let v = lo; v <= hi; v += tick)
     s += `<line x1="${round1(X(v))}" x2="${round1(X(v))}" y1="${T}" y2="${H - B}" class="grid"/><text x="${round1(X(v))}" y="${H - 6}" class="ax" text-anchor="middle">${v % 60 ? '' : v / 60 + 'h'}</text>`;
   g.forEach((x, i) => {
-    const y = T + i * RH + RH / 2,
-      faint = x.n < 3 ? ' opacity="0.45"' : '';
+    const y = T + i * RH + RH / 2;
     s += `<text x="0" y="${round1(y - 2)}" class="bn">${clockTime(x.from)}–${clockTime(x.to)}</text>`;
     s += `<text x="0" y="${round1(y + 11)}" class="ax bk">${x.n} ${x.n === 1 ? 'night' : 'nights'} · up ${clockTime(x.wake)}</text>`;
-    s += `<line x1="${L}" x2="${round1(X(x.night))}" y1="${round1(y)}" y2="${round1(y)}" class="bt"${faint}/>`;
-    s += `<circle cx="${round1(X(x.night))}" cy="${round1(y)}" r="5" fill="${CHART_COLORS.night}"${faint}/>`;
+    s += `<line x1="${L}" x2="${round1(X(x.night))}" y1="${round1(y)}" y2="${round1(y)}" class="bt"/>`;
+    s += `<circle cx="${round1(X(x.night))}" cy="${round1(y)}" r="5" fill="${CHART_COLORS.night}"/>`;
     const right = X(x.night) > W - R - 50;
-    s += `<text x="${round1(X(x.night) + (right ? -9 : 9))}" y="${round1(y + 4)}" class="bv" text-anchor="${right ? 'end' : 'start'}"${faint}>${duration(x.night)}</text>`;
+    s += `<text x="${round1(X(x.night) + (right ? -9 : 9))}" y="${round1(y + 4)}" class="bv" text-anchor="${right ? 'end' : 'start'}">${duration(x.night)}</text>`;
   });
   return chartBox('bynight', title, sub, `<svg viewBox="0 0 ${W} ${H}" class="cs">${s}</svg>`);
 }

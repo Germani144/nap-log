@@ -264,7 +264,7 @@ the last nap went from about 25 to 22 minutes off, the next nap from about 27.7 
   with their count and share (`ratingCounts` in `plan.js`; a night counts on the day it started, unusual days are left
   out). Not a per-day chart, so it has no touch crosshair.
 - **Night sleep by bedtime** (Statistics, v3.34): the period's nights grouped by half hour of bedtime, each with its
-  average night length (a dot, faint with fewer than 3 nights), how many nights and the average wake-up after them
+  average night length (a dot; since v3.43 all drawn alike, however few nights), how many nights and the average wake-up after them
   (`nightByBedtime` in `plan.js`, unusual days left out). It shows whether earlier bedtimes buy longer nights: so far
   her wake-up hardly moves with bedtime, so a later bedtime has meant a shorter night. Not a per-day chart, so it has no
   touch crosshair.
