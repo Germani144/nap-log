@@ -495,6 +495,7 @@ test('Statistics: night sleep by bedtime (v3.34)', async () => {
   const rows = await texts('svg text.bn');
   assert.ok(rows.length >= 1 && rows.every((r) => /^\d\d:\d\d–\d\d:\d\d$/.test(r)), JSON.stringify(rows));
   assert.equal(await c.locator('svg circle').count(), rows.length);
+  assert.equal(await c.locator('svg [opacity]').count(), 0, 'all buckets drawn alike (v3.43)');
   assert.match((await texts('svg text.bk'))[0], /^\d+ nights? · up \d\d:\d\d$/);
   await c.locator('svg').hover(); // not a per-day chart: touching it must not throw
   await done();
